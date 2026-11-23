@@ -370,7 +370,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                   const SizedBox(height: 10),
                   Expanded(
                     child: filtered.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
                               'Barang tidak ditemukan',
                               style: TextStyle(color: AppColors.textGrey),
@@ -409,7 +409,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                                 ),
                                 subtitle: Text(
                                   'Fisik Depot: ${p.physicalStockDisplay} $baseUnit  |  Titipan: ${p.reservedStockDisplay} $baseUnit',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     color: AppColors.textGrey,
                                   ),
@@ -436,7 +436,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text(
+                child: Text(
                   'TUTUP',
                   style: TextStyle(color: AppColors.textGrey),
                 ),
@@ -541,7 +541,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
           ),
           content: Text(
             'Barang titipan milik ${_nameCtrl.text.trim()} sudah masuk daftar Titipan Gudang tanpa menambah Omset/Profit.\n\nIngin membuka detail untuk cetak Surat Titipan sekarang?',
-            style: const TextStyle(fontSize: 13, color: AppColors.textDark),
+            style: TextStyle(fontSize: 13, color: AppColors.textDark),
           ),
           actions: [
             TextButton(
@@ -549,7 +549,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                 Navigator.pop(ctx);
                 Navigator.pop(context, true);
               },
-              child: const Text(
+              child: Text(
                 'SELESAI',
                 style: TextStyle(
                   color: AppColors.textGrey,
@@ -634,7 +634,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                   padding: const EdgeInsets.fromLTRB(20, 14, 12, 10),
                   child: Row(
                     children: [
-                      const GlassIconBadge(
+                      GlassIconBadge(
                         icon: Icons.warehouse_rounded,
                         iconColor: AppColors.menuAmberIcon,
                         bgColor: AppColors.menuAmberBg,
@@ -643,7 +643,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                         radius: 13,
                       ),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -667,7 +667,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
                           color: AppColors.textGrey,
                         ),
@@ -1068,7 +1068,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                             ),
                             child: Row(
                               children: [
-                                const Expanded(
+                                Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -1203,7 +1203,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textGrey,
                     ),
@@ -1379,7 +1379,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                   decoration: InputDecoration(
                     labelText:
                         'Harga Catatan / ${entry.unitLabel(entry.unitMode)} (Opsional)',
-                    labelStyle: const TextStyle(
+                    labelStyle: TextStyle(
                       fontSize: 11,
                       color: AppColors.textGrey,
                     ),
@@ -1433,7 +1433,7 @@ class _LegacyTitipanSheetState extends State<_LegacyTitipanSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text(
+                    Text(
                       'Subtotal Nota',
                       style: TextStyle(
                         fontSize: 9.5,

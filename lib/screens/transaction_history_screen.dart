@@ -174,7 +174,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: AppColors.primaryNavy,
               onPrimary: Colors.white,
               onSurface: AppColors.textDark,
@@ -508,7 +508,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(summaryTitle, style: const TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
+                                          Text(summaryTitle, style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
                                           const SizedBox(height: 5),
                                           AnimatedMoneyText(
                                             value: totalNominal,
@@ -579,7 +579,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
                                       children: [
                                         Text(
                                           isTitipanTab ? "Titipan Aktif" : "Total Transaksi",
-                                          style: const TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold),
+                                          style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold),
                                         ),
                                         const SizedBox(height: 5),
                                         Text("${displayedList.length} Nota", style: const TextStyle(color: AppColors.primaryNavy, fontSize: 18, fontWeight: FontWeight.w900)),
@@ -589,7 +589,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
                                             currentLegacyTitipanCount > 0
                                                 ? "$currentKasirTitipanCount Kasir • $currentLegacyTitipanCount Lama"
                                                 : "$currentKasirTitipanCount Nota Kasir",
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: AppColors.textGrey,
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w700,
@@ -632,7 +632,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
                             )
                           : Row(
                               children: [
-                                const GlassIconBadge(
+                                GlassIconBadge(
                                   icon: LucideIcons.warehouse,
                                   iconColor: AppColors.menuAmberIcon,
                                   bgColor: AppColors.menuAmberBg,
@@ -641,7 +641,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
                                   radius: 14,
                                 ),
                                 const SizedBox(width: 14),
-                                const Expanded(
+                                Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -701,7 +701,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
                         color: AppColors.primaryNavy,
                         child: ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          children: const [
+                          children: [
                             SizedBox(height: 110),
                             Center(
                               child: Text(
@@ -855,7 +855,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
                                                     ],
                                                   ),
                                                   const SizedBox(height: 4),
-                                                  Text("Kpd: $customer", style: const TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
+                                                  Text("Kpd: $customer", style: TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
                                                   if (titipanSummary.isNotEmpty) ...[
                                                     const SizedBox(height: 4),
                                                     Text(
@@ -872,9 +872,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> wit
                                                       const SizedBox(width: 4),
                                                       Flexible(child: Text(cashierName, style: const TextStyle(fontSize: 11, color: AppColors.primaryNavy, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis)),
                                                       const SizedBox(width: 8),
-                                                      const Icon(LucideIcons.clock, size: 12, color: AppColors.textGrey),
+                                                      Icon(LucideIcons.clock, size: 12, color: AppColors.textGrey),
                                                       const SizedBox(width: 4),
-                                                      Text("$formattedTime WIB", style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
+                                                      Text("$formattedTime WIB", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
                                                     ],
                                                   )
                                                 ],

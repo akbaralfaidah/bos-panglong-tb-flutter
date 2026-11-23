@@ -158,7 +158,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: AppColors.primaryNavy,
               onPrimary: Colors.white,
               onSurface: AppColors.textDark,
@@ -464,7 +464,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                         children: [
                           Text(
                             "Keluar (${_tabController.index == 0 ? 'Kayu' : 'Bgn'})",
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textGrey,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -494,7 +494,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                         children: [
                           Text(
                             "Masuk",
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textGrey,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -519,7 +519,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 "${NumberFormat('#,###', 'id_ID').format(totalVolumeMasuk.round())} cm",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textDark,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -535,7 +535,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             "Sisa Gudang",
                             style: TextStyle(
                               color: AppColors.textGrey,
@@ -583,7 +583,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
               isLoading: _isLoading,
               message: "Memuat riwayat stok masuk...",
               child: displayedList.isEmpty
-                ? const Center(
+                ? Center(
                     child: Text(
                       "Tidak ada riwayat / tidak ditemukan.",
                       style: TextStyle(color: AppColors.textGrey),
@@ -854,7 +854,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                                                   fontSize: 14,
                                                 ),
                                               ),
-                                              const Text(
+                                              Text(
                                                 "Total Modal",
                                                 style: TextStyle(
                                                   fontSize: 10,
@@ -881,7 +881,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                                                 .isNotEmpty)
                                           Text(
                                             "Kelas: ${item['wood_class']}  窶｢  ",
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               color: AppColors.textDark,
                                               fontWeight: FontWeight.bold,
@@ -890,7 +890,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                                         Expanded(
                                           child: Text(
                                             "Sumber: ${item['source'] == null || item['source'].toString().isEmpty ? '-' : item['source']}",
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               color: AppColors.textDark,
                                             ),
@@ -918,7 +918,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                                           ),
                                         ),
                                         const SizedBox(width: 10),
-                                        const Icon(
+                                        Icon(
                                           Icons.access_time,
                                           size: 14,
                                           color: AppColors.textGrey,
@@ -926,7 +926,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                                         const SizedBox(width: 4),
                                         Text(
                                           "$formattedTime WIB",
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 12,
                                             color: AppColors.textGrey,
                                           ),
@@ -981,7 +981,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            const Text(
+                                            Text(
                                               "STOK AWAL",
                                               style: TextStyle(
                                                 fontSize: 10,
@@ -992,7 +992,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                                             const SizedBox(height: 4),
                                             Text(
                                               "$estStokAwal",
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w900,
                                                 color: AppColors.textGrey,
@@ -1057,7 +1057,7 @@ class _StockHistoryScreenState extends State<StockHistoryScreen>
                                           crossAxisAlignment:
                                               CrossAxisAlignment.end,
                                           children: [
-                                            const Text(
+                                            Text(
                                               "STOK AKHIR",
                                               style: TextStyle(
                                                 fontSize: 10,

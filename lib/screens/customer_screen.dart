@@ -50,12 +50,12 @@ class _CustomerScreenState extends State<CustomerScreen> {
         title: const Text("Hapus Pelanggan?", style: TextStyle(color: AppColors.primaryNavy, fontWeight: FontWeight.bold)),
         content: Text(
           "Apakah Anda yakin ingin menghapus pelanggan \"$name\" dari Buku Pelanggan?\n\nHapus pelanggan ini TIDAK akan menghapus riwayat transaksinya.",
-          style: const TextStyle(color: AppColors.textGrey, height: 1.4),
+          style: TextStyle(color: AppColors.textGrey, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Batal", style: TextStyle(color: AppColors.textGrey)),
+            child: Text("Batal", style: TextStyle(color: AppColors.textGrey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -119,7 +119,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
       builder: (ctx) => FractionallySizedBox(
         heightFactor: 0.85,
         child: Container(
-          decoration: const BoxDecoration(color: AppColors.backgroundWhite, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+          decoration: BoxDecoration(color: AppColors.backgroundWhite, borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
           child: FutureBuilder<List<Map<String, dynamic>>>(
             future: _controller.getTransactionsByCustomer(customerName),
             builder: (context, snapshot) {
@@ -249,7 +249,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
                                   children: [
                                     Row(
                                       children: [
-                                        const GlassIconBadge(
+                                        GlassIconBadge(
                                           icon: Icons.person,
                                           iconColor: AppColors.menuBlueIcon,
                                           bgColor: AppColors.menuBlueBg,
@@ -264,7 +264,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
                                           children: [
                                             Text(c['name'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primaryNavy)),
                                             if (c['phone'].toString().isNotEmpty)
-                                              Text(c['phone'], style: const TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                                              Text(c['phone'], style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
                                           ],
                                         ),
                                       ),
@@ -285,7 +285,7 @@ class _CustomerScreenState extends State<CustomerScreen> {
                                       Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Text("Total Belanja Lunas", style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
+                                          Text("Total Belanja Lunas", style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
                                           Text(_formatRp(c['total_spent']), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.statusGreen)),
                                         ],
                                       ),

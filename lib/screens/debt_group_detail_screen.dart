@@ -144,12 +144,12 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
         ),
         content: Text(
           "Grup \"$_groupName\" akan dihapus. Semua pelanggan di dalam grup ini akan kembali ke daftar hutang utama (tanpa grup).\n\nHutang mereka TIDAK akan terhapus.",
-          style: const TextStyle(color: AppColors.textGrey, height: 1.4),
+          style: TextStyle(color: AppColors.textGrey, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Batal", style: TextStyle(color: AppColors.textGrey)),
+            child: Text("Batal", style: TextStyle(color: AppColors.textGrey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -268,7 +268,7 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
                         const SizedBox(height: 2),
                         Text(
                           "${groupDebts.length} nota • ${_customerNames.length} orang",
-                          style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+                          style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                         ),
                       ],
                     ),
@@ -286,7 +286,7 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
                 ),
                 child: Column(
                   children: [
-                    const Text("Total Hutang Dilunasi", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textGrey)),
+                    Text("Total Hutang Dilunasi", style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textGrey)),
                     const SizedBox(height: 8),
                     FittedBox(
                       child: Text(_formatRp(totalSisa), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppColors.statusRed)),
@@ -344,10 +344,10 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
                       child: OutlinedButton(
                         onPressed: isProcessing ? null : () => Navigator.pop(ctx),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.textGrey),
+                          side: BorderSide(color: AppColors.textGrey),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
-                        child: const Text("BATAL", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+                        child: Text("BATAL", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ),
@@ -421,6 +421,9 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
         elevation: 0,
         actions: [
           PopupMenuButton<String>(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
             icon: const Icon(Icons.more_vert, color: Colors.white),
             onSelected: (value) {
               if (value == 'edit') _showEditGroupDialog();
@@ -458,7 +461,7 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
                 padding: const EdgeInsets.all(20),
                 child: Column(
                 children: [
-                  const Text("Total Uang di Luar (Grup)", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold, fontSize: 13)),
+                  Text("Total Uang di Luar (Grup)", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold, fontSize: 13)),
                   const SizedBox(height: 8),
                   FittedBox(
                     child: Text(_formatRp(_totalSisaPiutang), style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.statusRed, fontSize: 32)),
@@ -500,7 +503,7 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
                             const SizedBox(height: 15),
                             Text(
                               "Tidak ada hutang di $_groupName!",
-                              style: const TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -569,7 +572,7 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
                                             ),
                                             if (transCount > 1) ...[
                                               const SizedBox(width: 6),
-                                              const Icon(LucideIcons.chevronRight, size: 12, color: AppColors.textGrey),
+                                              Icon(LucideIcons.chevronRight, size: 12, color: AppColors.textGrey),
                                             ],
                                           ]),
                                           const SizedBox(height: 8),
@@ -587,7 +590,7 @@ class _DebtGroupDetailScreenState extends State<DebtGroupDetailScreen>
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.end,
                                       children: [
-                                        const Text("Sisa Hutang", style: TextStyle(color: AppColors.textGrey, fontSize: 10, fontWeight: FontWeight.bold)),
+                                        Text("Sisa Hutang", style: TextStyle(color: AppColors.textGrey, fontSize: 10, fontWeight: FontWeight.bold)),
                                         const SizedBox(height: 4),
                                         Text(_formatRp(sisaHutang), style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.statusRed, fontSize: 14)),
                                         const SizedBox(height: 4),

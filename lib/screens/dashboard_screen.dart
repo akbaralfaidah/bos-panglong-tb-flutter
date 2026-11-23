@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/datasources/firebase/core_firebase_datasource.dart';
@@ -14,6 +15,7 @@ import '../helpers/app_notification.dart';
 import '../helpers/employee_access_policy.dart';
 import '../helpers/owner_realtime_notifier.dart';
 import '../helpers/session_manager.dart';
+import '../helpers/theme_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
 import '../widgets/employee_dashboard_view.dart';
@@ -248,14 +250,14 @@ class _DashboardScreenState extends State<DashboardScreen>
               fontSize: 17,
             ),
           ),
-          content: const Text(
+          content: Text(
             "Pilih Kunci Layar agar nanti cukup masuk lagi pakai Sidik Jari / Kunci Layar HP tanpa ketik ulang email & password.",
             style: TextStyle(color: AppColors.textGrey, fontSize: 13),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 "Batal",
                 style: TextStyle(color: AppColors.textGrey),
               ),
@@ -325,35 +327,34 @@ class _DashboardScreenState extends State<DashboardScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.pureWhite,
-        title: const Text(
-          "Keluar Aplikasi?",
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textDark,
-          ),
+        backgroundColor: AppColors.cardSurface,
+        title: Row(
+          children: [
+            const Icon(LucideIcons.logOut, color: AppColors.menuRoseIcon, size: 22),
+            const SizedBox(width: 10),
+            Text(
+              "Logout Akun?",
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textDark,
+              ),
+            ),
+          ],
         ),
-        content: const Text(
-          "Anda akan kembali ke halaman login.",
-          style: TextStyle(color: AppColors.textGrey),
+        content: Text(
+          "Anda akan keluar dari akun saat ini dan diarahkan ke halaman masuk akun.",
+          style: TextStyle(color: AppColors.textGrey, fontSize: 13.5),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Batal",
               style: TextStyle(color: AppColors.textGrey),
             ),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.menuRoseIcon,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
+          TextButton(
             onPressed: () async {
               await OwnerRealtimeNotifier().stopListening(
                 clearNotifications: true,
@@ -368,7 +369,46 @@ class _DashboardScreenState extends State<DashboardScreen>
                 (route) => false,
               );
             },
-            child: const Text("Keluar", style: TextStyle(color: Colors.white)),
+            child: const Text(
+              "Ganti Peran",
+              style: TextStyle(
+                color: AppColors.menuBlueIcon,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.menuRoseIcon,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () async {
+              await OwnerRealtimeNotifier().stopListening(
+                clearNotifications: true,
+              );
+              try {
+                await GoogleSignIn().signOut();
+              } catch (_) {}
+              try {
+                await FirebaseAuth.instance.signOut();
+              } catch (_) {}
+              await SessionManager().logout();
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx);
+              if (!mounted) return;
+              Navigator.pushAndRemoveUntil(
+                context,
+                GlassPageRoute(builder: (context) => const AuthScreen()),
+                (route) => false,
+              );
+            },
+            child: const Text(
+              "Logout Akun",
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -462,21 +502,121 @@ class _DashboardScreenState extends State<DashboardScreen>
     _logout();
   }
 
+  Widget _buildThemeModeButton() {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController().modeNotifier,
+      builder: (context, currentMode, _) {
+        final IconData modeIcon = ThemeController.iconFor(currentMode);
+        return PopupMenuButton<ThemeMode>(
+          tooltip: "Tema: ${ThemeController.labelFor(currentMode)}",
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: AppColors.borderLight, width: 1.1),
+          ),
+          color: AppColors.cardSurface,
+          offset: const Offset(0, 44),
+          onSelected: (selected) async {
+            await ThemeController().setThemeMode(selected);
+            if (!context.mounted) return;
+            AppNotification.show(
+              context,
+              message: "Tema diubah ke ${ThemeController.labelFor(selected)}",
+              type: AppNotificationType.info,
+            );
+          },
+          itemBuilder: (_) => [
+            _buildThemePopupItem(
+              mode: ThemeMode.system,
+              currentMode: currentMode,
+              label: "Ikuti Sistem HP",
+              icon: LucideIcons.monitorSmartphone,
+            ),
+            _buildThemePopupItem(
+              mode: ThemeMode.light,
+              currentMode: currentMode,
+              label: "Mode Terang",
+              icon: LucideIcons.sun,
+            ),
+            _buildThemePopupItem(
+              mode: ThemeMode.dark,
+              currentMode: currentMode,
+              label: "Mode Gelap",
+              icon: LucideIcons.moon,
+            ),
+          ],
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.menuBlueBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.menuBlueBorder, width: 1.0),
+            ),
+            child: Icon(
+              modeIcon,
+              color: AppColors.menuBlueIcon,
+              size: 18,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  PopupMenuItem<ThemeMode> _buildThemePopupItem({
+    required ThemeMode mode,
+    required ThemeMode currentMode,
+    required String label,
+    required IconData icon,
+  }) {
+    final bool selected = mode == currentMode;
+    return PopupMenuItem<ThemeMode>(
+      value: mode,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 17,
+            color: selected ? AppColors.menuBlueIcon : AppColors.textGrey,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? AppColors.primaryInk : AppColors.textDark,
+              ),
+            ),
+          ),
+          if (selected)
+            const Icon(
+              LucideIcons.check,
+              size: 16,
+              color: AppColors.menuBlueIcon,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isTablet = ResponsiveLayout.isTablet(context);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: AppColors.liquidBackground,
         appBar: PreferredSize(
           preferredSize: const Size.fromHeight(74),
           child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: AppColors.cardSurface,
               border: Border(
-                bottom: BorderSide(color: Color(0xFFECEEF5), width: 1.0),
+                bottom: BorderSide(color: AppColors.borderLight, width: 1.0),
               ),
             ),
             child: SafeArea(
@@ -496,7 +636,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: AppColors.pureWhite,
+                            color: AppColors.cardSurface,
                             borderRadius: BorderRadius.circular(13),
                             border: Border.all(
                               color: AppColors.borderLight,
@@ -512,13 +652,23 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ),
                         )
                       else
-                        const GlassIconBadge(
-                          icon: LucideIcons.store,
-                          iconColor: AppColors.menuTealIcon,
-                          bgColor: AppColors.menuTealBg,
-                          size: 42,
-                          iconSize: 20,
-                          radius: 13,
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(
+                              color: AppColors.menuBlueBorder,
+                              width: 1.0,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
                         ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -531,7 +681,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 Flexible(
                                   child: Text(
                                     "Halo, $_firstName",
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       fontSize: 17.5,
                                       color: AppColors.textDark,
@@ -586,7 +736,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     "$_storeName • Live",
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11.5,
                                       color: AppColors.textGrey,
                                       fontWeight: FontWeight.w600,
@@ -598,8 +748,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      _buildThemeModeButton(),
                       if (_isOwner) ...[
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 7),
                         _headerActionBtn(
                           icon: LucideIcons.settings,
                           bgColor: AppColors.menuAmberBg,
@@ -615,7 +767,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         bgColor: AppColors.menuRoseBg,
                         iconColor: AppColors.menuRoseIcon,
                         borderColor: AppColors.menuRoseBorder,
-                        tooltip: "Keluar",
+                        tooltip: "Logout Akun",
                         onTap: _logout,
                       ),
                     ],
@@ -810,12 +962,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                           child: Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
                                   AppColors.menuVioletTint,
-                                  Colors.white,
+                                  AppColors.cardSurface,
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(22),
@@ -852,7 +1004,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                         radius: 13,
                                       ),
                                       const SizedBox(width: 12),
-                                      const Expanded(
+                                      Expanded(
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -932,7 +1084,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                         ),
                                         style: OutlinedButton.styleFrom(
                                           backgroundColor: Colors.white,
-                                          side: const BorderSide(
+                                          side: BorderSide(
                                             color: AppColors.menuVioletBorder,
                                           ),
                                           padding: const EdgeInsets.symmetric(
@@ -1276,7 +1428,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 16,
             color: AppColors.textDark,
@@ -1443,7 +1595,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [cardTint, Colors.white],
+            colors: [cardTint, AppColors.cardSurface],
           ),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: borderColor, width: 1.2),
@@ -1491,7 +1643,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               alignment: Alignment.centerLeft,
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   color: AppColors.textGrey,
                   fontWeight: FontWeight.w600,
@@ -1505,7 +1657,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               alignment: Alignment.centerLeft,
               child: AnimatedMoneyText(
                 value: value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
                   color: AppColors.textDark,
@@ -1545,7 +1697,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               fit: BoxFit.scaleDown,
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textDark,

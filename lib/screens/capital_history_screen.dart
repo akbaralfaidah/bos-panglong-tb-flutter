@@ -74,7 +74,7 @@ class _CapitalHistoryScreenState extends State<CapitalHistoryScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: AppColors.primaryNavy,
               onPrimary: Colors.white,
               onSurface: AppColors.textDark,
@@ -295,7 +295,7 @@ class _CapitalHistoryScreenState extends State<CapitalHistoryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text("Total Modal Keluar", style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
+                            Text("Total Modal Keluar", style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 5),
                             AnimatedMoneyText(
                               value: totalNominal,
@@ -345,7 +345,7 @@ class _CapitalHistoryScreenState extends State<CapitalHistoryScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text("Total Transaksi", style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text("Total Transaksi", style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 5),
                           Text("${displayedList.length} Nota", style: const TextStyle(color: AppColors.primaryNavy, fontSize: 18, fontWeight: FontWeight.w900)),
                         ],
@@ -361,7 +361,7 @@ class _CapitalHistoryScreenState extends State<CapitalHistoryScreen> {
             child: _isLoading 
               ? const Center(child: CircularProgressIndicator(color: AppColors.primaryNavy))
               : displayedList.isEmpty
-                  ? const Center(child: Text("Tidak ada transaksi atau barang tidak ditemukan.", style: TextStyle(color: AppColors.textGrey)))
+                  ? Center(child: Text("Tidak ada transaksi atau barang tidak ditemukan.", style: TextStyle(color: AppColors.textGrey)))
                   : Scrollbar(
                       controller: _scrollController,
                       thumbVisibility: true,
@@ -429,7 +429,7 @@ class _CapitalHistoryScreenState extends State<CapitalHistoryScreen> {
                                       child: Row(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const GlassIconBadge(
+                                          GlassIconBadge(
                                             icon: LucideIcons.package,
                                             iconColor: AppColors.menuBlueIcon,
                                             bgColor: AppColors.menuBlueBg,
@@ -444,7 +444,7 @@ class _CapitalHistoryScreenState extends State<CapitalHistoryScreen> {
                                               children: [
                                                 Text("INV-${item['id']}", style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppColors.primaryNavy)),
                                                 const SizedBox(height: 4),
-                                                Text("Kpd: $customer", style: const TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
+                                                Text("Kpd: $customer", style: TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
                                                 const SizedBox(height: 6),
                                                 Row(
                                                   children: [
@@ -452,9 +452,9 @@ class _CapitalHistoryScreenState extends State<CapitalHistoryScreen> {
                                                     const SizedBox(width: 4),
                                                     Text(cashierName, style: const TextStyle(fontSize: 11, color: AppColors.primaryNavy, fontWeight: FontWeight.bold)),
                                                     const SizedBox(width: 8),
-                                                    const Icon(LucideIcons.clock, size: 12, color: AppColors.textGrey),
+                                                    Icon(LucideIcons.clock, size: 12, color: AppColors.textGrey),
                                                     const SizedBox(width: 4),
-                                                    Text("$formattedTime WIB", style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
+                                                    Text("$formattedTime WIB", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
                                                   ],
                                                 )
                                               ],

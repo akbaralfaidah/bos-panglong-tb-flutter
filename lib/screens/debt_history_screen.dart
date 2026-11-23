@@ -203,7 +203,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                               child: const Icon(LucideIcons.zap, color: Colors.white, size: 26),
                             ),
                             const SizedBox(width: 14),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -268,7 +268,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         "Tanggal Pelunasan",
                                         style: TextStyle(
                                           fontSize: 11,
@@ -314,7 +314,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
+                                  Text(
                                     "Total Hutang Dilunasi",
                                     style: TextStyle(
                                       fontSize: 13,
@@ -398,7 +398,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                                       AnimatedRotation(
                                         turns: isExpanded ? 0.5 : 0.0,
                                         duration: const Duration(milliseconds: 300),
-                                        child: const Icon(
+                                        child: Icon(
                                           Icons.keyboard_arrow_down,
                                           color: AppColors.textGrey,
                                         ),
@@ -544,12 +544,12 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                                 child: OutlinedButton(
                                   onPressed: isProcessing ? null : () => Navigator.pop(ctx),
                                   style: OutlinedButton.styleFrom(
-                                    side: const BorderSide(color: AppColors.textGrey),
+                                    side: BorderSide(color: AppColors.textGrey),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     "BATAL",
                                     style: TextStyle(
                                       color: AppColors.textGrey,
@@ -673,7 +673,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                   padding: const EdgeInsets.all(20),
                   child: Column(
                 children: [
-                  const Text(
+                  Text(
                     "Total Uang di Luar (Sisa Piutang)",
                     style: TextStyle(
                       color: AppColors.textGrey,
@@ -756,7 +756,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
               isLoading: _isLoading,
               message: "Memuat buku piutang...",
               child: (_groups.isEmpty && _groupSummaries.isEmpty)
-                ? const Center(
+                ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -896,7 +896,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                                             ],
                                           ),
                                         ),
-                                        const Icon(LucideIcons.chevronRight, size: 18, color: AppColors.textGrey),
+                                        Icon(LucideIcons.chevronRight, size: 18, color: AppColors.textGrey),
                                       ],
                                     ),
                                     const SizedBox(height: 14),
@@ -906,7 +906,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                                         Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            const Text(
+                                            Text(
                                               "Sisa Hutang",
                                               style: TextStyle(color: AppColors.textGrey, fontSize: 11, fontWeight: FontWeight.bold),
                                             ),
@@ -1069,7 +1069,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                                           ),
                                           if (transCount > 1) ...[
                                             const SizedBox(width: 6),
-                                            const Icon(
+                                            Icon(
                                               LucideIcons.chevronRight,
                                               size: 12,
                                               color: AppColors.textGrey,
@@ -1094,7 +1094,7 @@ class _DebtHistoryScreenState extends State<DebtHistoryScreen>
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    const Text(
+                                    Text(
                                       "Sisa Hutang",
                                       style: TextStyle(
                                         color: AppColors.textGrey,

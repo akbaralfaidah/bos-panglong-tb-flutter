@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../models/product.dart';
 import '../controllers/edit_transaction_controller.dart';
 import '../theme/app_colors.dart';
@@ -44,11 +45,13 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
   late int _queueNumber;
 
   late int _cutProfit;
+  late DateTime _selectedDateTime;
   late TextEditingController _nameCtrl;
   late TextEditingController _phoneCtrl;
   late TextEditingController _addressCtrl;
   late TextEditingController _cutProfitCtrl;
   late TextEditingController _ongkirCtrl;
+  late TextEditingController _discountCtrl;
 
   // Simpan status asli untuk deteksi perubahan Lunas <-> Hutang
   late String _originalPaymentStatus;
@@ -64,15 +67,27 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
     _discount = widget.transactionData['discount'] ?? 0;
     _paymentMethod = widget.transactionData['payment_method'] ?? 'Tunai';
     _paymentStatus = widget.transactionData['payment_status'] ?? 'Belum Lunas';
-    _transactionDate = widget.transactionData['transaction_date'];
+    _transactionDate =
+        widget.transactionData['transaction_date']?.toString() ??
+        DateTime.now().toIso8601String();
+    _selectedDateTime = DateTime.tryParse(_transactionDate) ?? DateTime.now();
     _queueNumber = widget.transactionData['queue_number'] ?? 1;
     _cutProfit = widget.transactionData['cut_profit'] ?? 0;
 
     _nameCtrl = TextEditingController(text: _customerName);
     _phoneCtrl = TextEditingController(text: _customerPhone);
     _addressCtrl = TextEditingController(text: _customerAddress);
-    _cutProfitCtrl = TextEditingController(text: _cutProfit > 0 ? NumberFormat('#,###', 'id_ID').format(_cutProfit) : '');
-    _ongkirCtrl = TextEditingController(text: _operationalCost > 0 ? NumberFormat('#,###', 'id_ID').format(_operationalCost) : '');
+    _cutProfitCtrl = TextEditingController(
+      text: _cutProfit > 0 ? NumberFormat('#,###', 'id_ID').format(_cutProfit) : '',
+    );
+    _ongkirCtrl = TextEditingController(
+      text: _operationalCost > 0
+          ? NumberFormat('#,###', 'id_ID').format(_operationalCost)
+          : '',
+    );
+    _discountCtrl = TextEditingController(
+      text: _discount > 0 ? NumberFormat('#,###', 'id_ID').format(_discount) : '',
+    );
     _originalPaymentStatus = _paymentStatus;
 
     _loadOriginalItems();
@@ -81,12 +96,53 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
     _addressCtrl.dispose();
     _cutProfitCtrl.dispose();
     _ongkirCtrl.dispose();
+    _discountCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickTransactionDateTime() async {
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: _selectedDateTime,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (pickedDate == null || !mounted) return;
+
+    final TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_selectedDateTime),
+    );
+
+    final int hour = pickedTime?.hour ?? _selectedDateTime.hour;
+    final int minute = pickedTime?.minute ?? _selectedDateTime.minute;
+    final DateTime updated = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      hour,
+      minute,
+      _selectedDateTime.second,
+    );
+
+    setState(() {
+      _selectedDateTime = updated;
+      _transactionDate = updated.toIso8601String();
+    });
+  }
+
+  String _formatDateTimeLabel(DateTime dt) {
+    try {
+      return '${DateFormat('EEEE, dd MMM yyyy • HH:mm', 'id_ID').format(dt)} WIB';
+    } catch (_) {
+      return '${DateFormat('dd MMM yyyy • HH:mm').format(dt)} WIB';
+    }
   }
 
 
@@ -351,7 +407,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
                   children: [
                     Text(
                       editIndex != null ? "Edit Item" : "Tambah ke Keranjang",
-                      style: const TextStyle(color: AppColors.textGrey, fontSize: 12),
+                      style: TextStyle(color: AppColors.textGrey, fontSize: 12),
                     ),
                     const SizedBox(height: 5),
                     Text(
@@ -435,7 +491,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
                         ),
                       ],
                     ),
-                    Text(getUnitLabel(unitMode), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey)),
+                    Text(getUnitLabel(unitMode), style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey)),
                     const SizedBox(height: 20),
                     const Text("Harga Total", style: TextStyle(color: AppColors.menuTealIcon, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 5),
@@ -510,7 +566,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
                           child: OutlinedButton(
                             style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                             onPressed: () => Navigator.pop(ctx),
-                            child: const Text("Batal", style: TextStyle(color: AppColors.textGrey)),
+                            child: Text("Batal", style: TextStyle(color: AppColors.textGrey)),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -552,7 +608,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
                                     builder: (c) => AlertDialog(
                                       backgroundColor: AppColors.pureWhite,
                                       title: const Text("Stok Kurang!", style: TextStyle(color: AppColors.statusRed, fontWeight: FontWeight.bold)),
-                                      content: Text("Sisa maksimal yang bisa ditambahkan: $maxDisplay\nTidak cukup untuk memasukkan $requiredStock", style: const TextStyle(color: AppColors.textDark)),
+                                      content: Text("Sisa maksimal yang bisa ditambahkan: $maxDisplay\nTidak cukup untuk memasukkan $requiredStock", style: TextStyle(color: AppColors.textDark)),
                                       actions: [
                                         TextButton(
                                           onPressed: () => Navigator.pop(c),
@@ -708,7 +764,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
         builder: (context, setModalState) {
           return Container(
             height: MediaQuery.of(context).size.height * 0.85,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.backgroundWhite,
               borderRadius: BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
             ),
@@ -720,7 +776,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
                 TextField(
                   decoration: InputDecoration(
                     hintText: "Cari Produk...",
-                    prefixIcon: const Icon(Icons.search, color: AppColors.textGrey),
+                    prefixIcon: Icon(Icons.search, color: AppColors.textGrey),
                     filled: true,
                     fillColor: AppColors.pureWhite,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
@@ -752,7 +808,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
                         color: AppColors.pureWhite,
                         child: ListTile(
                           title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text("Fisik: ${p.physicalStockDisplay} | ${_formatRp(p.sellPriceUnit)}", style: const TextStyle(color: AppColors.textGrey)),
+                          subtitle: Text("Fisik: ${p.physicalStockDisplay} | ${_formatRp(p.sellPriceUnit)}", style: TextStyle(color: AppColors.textGrey)),
                           trailing: Container(
                             decoration: BoxDecoration(color: AppColors.statusGreen.withOpacity(0.1), shape: BoxShape.circle),
                             child: IconButton(
@@ -816,12 +872,12 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
           ),
           content: Text(
             "Potongan profit membuat transaksi ini terdeteksi RUGI sebesar ${_formatRp(untungBersih)} dari harga modal.\n\nYakin ingin menyimpan perubahan?",
-            style: const TextStyle(color: AppColors.textDark, fontSize: 15),
+            style: TextStyle(color: AppColors.textDark, fontSize: 15),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text("Batal", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+              child: Text("Batal", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusRed, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
@@ -873,53 +929,96 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
 
 
   InputDecoration _inputStyle(String label, IconData icon, {String? prefix}) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return InputDecoration(
       labelText: label,
       prefixText: prefix,
-      prefixIcon: Icon(icon, color: AppColors.textGrey),
+      prefixIcon: Icon(icon, color: AppColors.textGrey, size: 19),
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.85),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Colors.grey.shade300)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Colors.grey.shade300)),
-      focusedBorder: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: AppColors.primaryNavy, width: 2)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      fillColor: dark
+          ? const Color(0xFF1E293B)
+          : Colors.white.withValues(alpha: 0.92),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.borderLight),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: AppColors.borderLight),
+      ),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+        borderSide: BorderSide(color: AppColors.secondaryNavy, width: 1.8),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
     );
   }
 
-  // 🔥 TOMBOL METODE PEMBAYARAN (SAMA DENGAN REVIEW SCREEN) 🔥
+  Widget _sectionTitle(String title, IconData icon, Color accent, {Widget? trailing}) {
+    return Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(icon, size: 16, color: accent),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.textDark,
+              fontSize: 15,
+            ),
+          ),
+        ),
+        if (trailing != null) trailing,
+      ],
+    );
+  }
+
+  // 🔥 TOMBOL METODE PEMBAYARAN (RAPI & ADAPTIF LIGHT/DARK) 🔥
   Widget _paymentMethodButton(String title, IconData icon) {
-    bool isSelected = _paymentMethod == title;
+    final bool isSelected = _paymentMethod == title;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: InkWell(
         onTap: () => setState(() => _paymentMethod = title),
         borderRadius: BorderRadius.circular(14),
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isSelected
-                  ? [
-                      AppColors.menuTealIcon.withValues(alpha: 0.16),
-                      AppColors.menuTealBg.withValues(alpha: 0.9),
-                    ]
-                  : [
-                      Colors.white.withValues(alpha: 0.88),
-                      Colors.white.withValues(alpha: 0.65),
-                    ],
-            ),
+            color: isSelected
+                ? AppColors.menuTealBg
+                : (dark ? const Color(0xFF1E293B) : Colors.white),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isSelected ? AppColors.menuTealIcon : Colors.white.withValues(alpha: 0.9),
-              width: isSelected ? 1.6 : 1.2,
+              color: isSelected ? AppColors.menuTealIcon : AppColors.borderLight,
+              width: isSelected ? 1.8 : 1.1,
             ),
           ),
           child: Column(
             children: [
-              Icon(icon, color: isSelected ? AppColors.menuTealIcon : AppColors.textGrey, size: 24),
+              Icon(
+                icon,
+                color: isSelected ? AppColors.menuTealIcon : AppColors.textGrey,
+                size: 22,
+              ),
               const SizedBox(height: 5),
-              Text(title, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isSelected ? AppColors.menuTealIcon : AppColors.textGrey)),
+              Text(
+                title,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                  color: isSelected ? AppColors.menuTealIcon : AppColors.textGrey,
+                ),
+              ),
             ],
           ),
         ),
@@ -932,7 +1031,27 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
     return Scaffold(
       backgroundColor: AppColors.liquidBackground,
       appBar: AppBar(
-        title: const Text("Edit Transaksi", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.pureWhite)),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Edit Transaksi",
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.pureWhite,
+                fontSize: 17,
+              ),
+            ),
+            Text(
+              "INV-$_transId",
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.78),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
         backgroundColor: AppColors.primaryNavy,
         flexibleSpace: Container(
           decoration: const BoxDecoration(
@@ -953,322 +1072,609 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
       body: LiquidAmbientBackground(
         child: Column(
           children: [
+            // SATU AREA SCROLL TUNGGAL YANG RAPI (TANPA SCROLL GANDA ATAS-BAWAH!)
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  // --- KARTU IDENTITAS PELANGGAN ---
-                  const Text("Identitas Pelanggan", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryNavy, fontSize: 16)),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: AppColors.liquidGlassCard(radius: 18),
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: _nameCtrl,
-                          decoration: _inputStyle("Nama Pelanggan", Icons.person),
-                          onChanged: (v) => _customerName = v,
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _phoneCtrl,
-                          keyboardType: TextInputType.phone,
-                          decoration: _inputStyle("No. HP / WA", Icons.phone),
-                          onChanged: (v) => _customerPhone = v,
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _addressCtrl,
-                          decoration: _inputStyle("Alamat Pengiriman", Icons.location_on),
-                          onChanged: (v) => _customerAddress = v,
-                        ),
-                      ],
+              child: ResponsiveLayout.constrained(
+                context: context,
+                maxWidth: 880,
+                child: ListView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  children: [
+                    // 1. TANGGAL & WAKTU TRANSAKSI
+                    _sectionTitle(
+                      "Tanggal & Waktu Transaksi",
+                      LucideIcons.calendarClock,
+                      AppColors.menuBlueIcon,
                     ),
-                  ),
-                  const SizedBox(height: 25),
-
-                  // --- HEADER DAFTAR BARANG ---
-                  const Text("Daftar Barang Belanjaan", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryNavy, fontSize: 16)),
-                  const SizedBox(height: 10),
-
-                  // --- ITEM LIST ---
-                  if (_cartItems.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(30),
-                      alignment: Alignment.center,
-                      decoration: AppColors.liquidGlassCard(radius: 18),
-                      child: const Text("Keranjang belanja kosong", style: TextStyle(color: AppColors.textGrey)),
-                    )
-                  else
-                    ..._cartItems.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final item = entry.value;
-                      double qty = (item['request_qty'] as num?)?.toDouble() ?? 1.0;
-                      int agreedTotal = item['agreed_total'] ?? 0;
-                      
-                      String qtyStr = qty == qty.toInt() ? qty.toInt().toString() : qty.toString();
-                      
-                      return Container(
-                        decoration: AppColors.liquidGlassCard(radius: 16),
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                          child: ListTile(
-                            title: Text(item['product_name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
-                            subtitle: Text("Qty: $qtyStr ${item['unit_type'] ?? ''} | Subtotal: ${_formatRp(agreedTotal)}"),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit, color: AppColors.menuAmberIcon),
-                                  onPressed: () => _editQtyDialog(index),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete, color: AppColors.statusRed),
-                                  onPressed: () {
-                                    setState(() {
-                                      _cartItems.removeAt(index);
-                                    });
-                                  },
-                                ),
-                              ],
+                    const SizedBox(height: 10),
+                    InkWell(
+                      onTap: _pickTransactionDateTime,
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        padding: const EdgeInsets.all(15),
+                        decoration: AppColors.liquidGlassCard(
+                          radius: 18,
+                          borderColor: AppColors.menuBlueIcon.withValues(alpha: 0.32),
+                        ),
+                        child: Row(
+                          children: [
+                            GlassIconBadge(
+                              icon: LucideIcons.calendarDays,
+                              iconColor: AppColors.menuBlueIcon,
+                              bgColor: AppColors.menuBlueBg,
+                              size: 44,
+                              iconSize: 20,
+                              radius: 13,
                             ),
-                          ),
-                        ),
-                      );
-                    }),
-                ],
-              ),
-            ),
-
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-              child: GlassDock(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                topRadius: 24,
-                child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text("Subtotal Barang", style: TextStyle(fontSize: 15)),
-                    Text(_formatRp(_cartTotal), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-                if (_discount > 0)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text("Diskon", style: TextStyle(fontSize: 15)),
-                      Text("- ${_formatRp(_discount)}", style: const TextStyle(fontSize: 15, color: AppColors.statusRed)),
-                    ],
-                  ),
-                if (_operationalCost > 0)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text("Ongkir / Operasional", style: TextStyle(fontSize: 15)),
-                      Text("+ ${_formatRp(_operationalCost)}", style: const TextStyle(fontSize: 15)),
-                    ],
-                  ),
-                if (_cutProfit > 0)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text("Potong Profit", style: TextStyle(fontSize: 15, color: AppColors.statusRed)),
-                      Text("- ${_formatRp(_cutProfit)}", style: const TextStyle(fontSize: 15, color: AppColors.statusRed, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                const SizedBox(height: 10),
-                
-                // --- INPUT FIELD POTONG PROFIT ---
-                TextField(
-                  controller: _cutProfitCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, CurrencyInputFormatter()],
-                  decoration: InputDecoration(
-                    labelText: "Potong Profit (Hanya Mengurangi Laba Bersih)",
-                    prefixText: "Rp ",
-                    prefixIcon: const Icon(Icons.money_off, color: AppColors.statusRed, size: 20),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                    filled: true,
-                    fillColor: AppColors.backgroundWhite,
-                  ),
-                  onChanged: (val) {
-                    setState(() {
-                      _cutProfit = int.tryParse(val.replaceAll('.', '')) ?? 0;
-                    });
-                  },
-                ),
-
-                const Divider(thickness: 1, height: 20),
-
-                // --- INPUT ONGKIR ---
-                const Text("Ongkos Kirim / Bensin", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryNavy, fontSize: 14)),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _ongkirCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, CurrencyInputFormatter()],
-                  decoration: InputDecoration(
-                    labelText: "Masukkan Nominal Ongkos",
-                    prefixText: "Rp ",
-                    prefixIcon: const Icon(Icons.local_gas_station, color: AppColors.menuAmberIcon, size: 20),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                    filled: true,
-                    fillColor: AppColors.backgroundWhite,
-                  ),
-                  onChanged: (val) {
-                    setState(() {
-                      _operationalCost = int.tryParse(val.replaceAll('.', '')) ?? 0;
-                    });
-                  },
-                ),
-                const SizedBox(height: 15),
-
-                // --- METODE PEMBAYARAN ---
-                const Text("Metode Pembayaran", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryNavy, fontSize: 14)),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _paymentMethodButton('Tunai', Icons.payments),
-                    const SizedBox(width: 10),
-                    _paymentMethodButton('Transfer', Icons.account_balance),
-                    const SizedBox(width: 10),
-                    _paymentMethodButton('QRIS', Icons.qr_code_2),
-                  ],
-                ),
-                const SizedBox(height: 15),
-
-                // --- STATUS LUNAS / HUTANG ---
-                const Text("Status Pembayaran", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryNavy, fontSize: 14)),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          if (_paymentStatus != 'Lunas') {
-                            setState(() => _paymentStatus = 'Lunas');
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: BoxDecoration(
-                            color: _paymentStatus == 'Lunas' ? AppColors.statusGreen : AppColors.backgroundWhite,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: _paymentStatus == 'Lunas' ? AppColors.statusGreen : Colors.grey),
-                          ),
-                          child: Center(child: Text("LUNAS", style: TextStyle(fontWeight: FontWeight.bold, color: _paymentStatus == 'Lunas' ? Colors.white : Colors.grey))),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "Tanggal Nota",
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textGrey,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _formatDateTimeLabel(_selectedDateTime),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.menuBlueBg,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    LucideIcons.pencil,
+                                    size: 13,
+                                    color: AppColors.menuBlueIcon,
+                                  ),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    "Ubah",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.menuBlueIcon,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () async {
-                          if (_paymentStatus != 'Belum Lunas') {
-                            // Warning jika sebelumnya Lunas
-                            if (_originalPaymentStatus == 'Lunas') {
-                              bool? confirm = await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  backgroundColor: AppColors.pureWhite,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                                  title: const Row(
-                                    children: [
-                                      Icon(Icons.warning_amber_rounded, color: AppColors.statusRed, size: 28),
-                                      SizedBox(width: 10),
-                                      Expanded(child: Text("Ubah ke Hutang?", style: TextStyle(color: AppColors.statusRed, fontWeight: FontWeight.bold))),
-                                    ],
-                                  ),
-                                  content: const Text(
-                                    "Mengubah status ke Hutang akan mengembalikan omset & profit dari transaksi ini, dan menghapus riwayat cicilan.\n\nLanjutkan?",
-                                    style: TextStyle(color: AppColors.textDark, fontSize: 14),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx, false),
-                                      child: const Text("Batal", style: TextStyle(color: AppColors.textGrey)),
-                                    ),
-                                    ElevatedButton(
-                                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusRed, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-                                      onPressed: () => Navigator.pop(ctx, true),
-                                      child: const Text("Ya, Ubah ke Hutang", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                                    ),
-                                  ],
-                                ),
-                              );
-                              if (confirm != true) return;
-                            }
-                            setState(() => _paymentStatus = 'Belum Lunas');
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          decoration: BoxDecoration(
-                            color: _paymentStatus == 'Belum Lunas' ? AppColors.statusRed : AppColors.backgroundWhite,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: _paymentStatus == 'Belum Lunas' ? AppColors.statusRed : Colors.grey),
+                    const SizedBox(height: 20),
+
+                    // 2. IDENTITAS PELANGGAN
+                    _sectionTitle(
+                      "Identitas Pelanggan",
+                      LucideIcons.userRound,
+                      AppColors.menuTealIcon,
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(15),
+                      decoration: AppColors.liquidGlassCard(radius: 18),
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _nameCtrl,
+                            decoration: _inputStyle("Nama Pelanggan", LucideIcons.user),
+                            onChanged: (v) => _customerName = v,
                           ),
-                          child: Center(child: Text("HUTANG", style: TextStyle(fontWeight: FontWeight.bold, color: _paymentStatus == 'Belum Lunas' ? Colors.white : Colors.grey))),
-                        ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _phoneCtrl,
+                            keyboardType: TextInputType.phone,
+                            decoration: _inputStyle("No. HP / WA", LucideIcons.phone),
+                            onChanged: (v) => _customerPhone = v,
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _addressCtrl,
+                            decoration: _inputStyle("Alamat Pengiriman", LucideIcons.mapPin),
+                            onChanged: (v) => _customerAddress = v,
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                    const SizedBox(height: 20),
 
-                const SizedBox(height: 15),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text("Total Transaksi", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    Text(_formatRp(_finalTotal), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.primaryNavy)),
-                  ],
-                ),
-                const SizedBox(height: 15),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.add, color: AppColors.primaryNavy),
-                        label: const Text("Tambah Barang", style: TextStyle(color: AppColors.primaryNavy, fontWeight: FontWeight.bold)),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: const BorderSide(color: AppColors.primaryNavy, width: 2),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    // 3. DAFTAR BARANG BELANJAAN
+                    _sectionTitle(
+                      "Daftar Barang (${_cartItems.length} item)",
+                      LucideIcons.package,
+                      AppColors.menuAmberIcon,
+                      trailing: ElevatedButton.icon(
+                        icon: const Icon(LucideIcons.plus, size: 15, color: Colors.white),
+                        label: const Text(
+                          "Tambah",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryNavy,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
                         ),
                         onPressed: _showAddProductDialog,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        icon: _isSaving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Icon(Icons.save, color: Colors.white),
-                        label: Text(_isSaving ? "MENYIMPAN..." : "SIMPAN PERUBAHAN", style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.statusGreen,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    const SizedBox(height: 10),
+                    if (_cartItems.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(28),
+                        alignment: Alignment.center,
+                        decoration: AppColors.liquidGlassCard(radius: 18),
+                        child: Column(
+                          children: [
+                            Icon(LucideIcons.shoppingBag, color: AppColors.textGrey, size: 28),
+                            const SizedBox(height: 8),
+                            Text(
+                              "Keranjang belanja kosong",
+                              style: TextStyle(
+                                color: AppColors.textGrey,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                        onPressed: _isSaving ? null : _saveChanges,
+                      )
+                    else
+                      ..._cartItems.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final item = entry.value;
+                        final double qty =
+                            (item['request_qty'] as num?)?.toDouble() ?? 1.0;
+                        final int agreedTotal =
+                            (item['agreed_total'] as num?)?.toInt() ?? 0;
+                        final String qtyStr = qty == qty.toInt()
+                            ? qty.toInt().toString()
+                            : qty.toString();
+
+                        return Container(
+                          decoration: AppColors.liquidGlassCard(radius: 16),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item['product_name'] ?? '',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14,
+                                        color: AppColors.textDark,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      "$qtyStr ${item['unit_type'] ?? ''}  •  ${_formatRp(agreedTotal)}",
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.menuBlueIcon,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  LucideIcons.pencil,
+                                  color: AppColors.menuAmberIcon,
+                                  size: 19,
+                                ),
+                                tooltip: "Edit Qty / Harga",
+                                onPressed: () => _editQtyDialog(index),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  LucideIcons.trash2,
+                                  color: AppColors.statusRed,
+                                  size: 19,
+                                ),
+                                tooltip: "Hapus Barang",
+                                onPressed: () {
+                                  setState(() {
+                                    _cartItems.removeAt(index);
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    const SizedBox(height: 16),
+
+                    // 4. BIAYA, DISKON & PEMBAYARAN
+                    _sectionTitle(
+                      "Biaya & Pembayaran",
+                      LucideIcons.wallet,
+                      AppColors.statusGreen,
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: AppColors.liquidGlassCard(radius: 18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextField(
+                            controller: _ongkirCtrl,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              CurrencyInputFormatter(),
+                            ],
+                            decoration: _inputStyle(
+                              "Ongkos Kirim / Bensin",
+                              LucideIcons.fuel,
+                              prefix: "Rp ",
+                            ),
+                            onChanged: (val) {
+                              setState(() {
+                                _operationalCost =
+                                    int.tryParse(val.replaceAll('.', '')) ?? 0;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _discountCtrl,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              CurrencyInputFormatter(),
+                            ],
+                            decoration: _inputStyle(
+                              "Diskon Nota (Opsional)",
+                              LucideIcons.tag,
+                              prefix: "Rp ",
+                            ),
+                            onChanged: (val) {
+                              setState(() {
+                                _discount =
+                                    int.tryParse(val.replaceAll('.', '')) ?? 0;
+                              });
+                            },
+                          ),
+                          if (_isOwner) ...[
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _cutProfitCtrl,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                CurrencyInputFormatter(),
+                              ],
+                              decoration: _inputStyle(
+                                "Potong Profit (Hanya Kurangi Laba Bersih)",
+                                LucideIcons.scissors,
+                                prefix: "Rp ",
+                              ),
+                              onChanged: (val) {
+                                setState(() {
+                                  _cutProfit =
+                                      int.tryParse(val.replaceAll('.', '')) ?? 0;
+                                });
+                              },
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          Text(
+                            "Metode Pembayaran",
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textDark,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              _paymentMethodButton('Tunai', Icons.payments),
+                              const SizedBox(width: 10),
+                              _paymentMethodButton('Transfer', Icons.account_balance),
+                              const SizedBox(width: 10),
+                              _paymentMethodButton('QRIS', Icons.qr_code_2),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            "Status Pembayaran",
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textDark,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () {
+                                    if (_paymentStatus != 'Lunas') {
+                                      setState(() => _paymentStatus = 'Lunas');
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 13),
+                                    decoration: BoxDecoration(
+                                      color: _paymentStatus == 'Lunas'
+                                          ? AppColors.statusGreen
+                                          : AppColors.surfaceGrey,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: _paymentStatus == 'Lunas'
+                                            ? AppColors.statusGreen
+                                            : AppColors.borderLight,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        "LUNAS",
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: _paymentStatus == 'Lunas'
+                                              ? Colors.white
+                                              : AppColors.textGrey,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () async {
+                                    if (_paymentStatus != 'Belum Lunas') {
+                                      if (_originalPaymentStatus == 'Lunas') {
+                                        final bool? confirm = await showDialog<bool>(
+                                          context: context,
+                                          builder: (ctx) => AlertDialog(
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(18),
+                                            ),
+                                            title: const Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.warning_amber_rounded,
+                                                  color: AppColors.statusRed,
+                                                  size: 26,
+                                                ),
+                                                SizedBox(width: 10),
+                                                Expanded(
+                                                  child: Text(
+                                                    "Ubah ke Hutang?",
+                                                    style: TextStyle(
+                                                      color: AppColors.statusRed,
+                                                      fontWeight: FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            content: Text(
+                                              "Mengubah status ke Hutang akan mengembalikan omset & profit dari transaksi ini, dan menghapus riwayat cicilan.\n\nLanjutkan?",
+                                              style: TextStyle(
+                                                color: AppColors.textDark,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.pop(ctx, false),
+                                                child: Text(
+                                                  "Batal",
+                                                  style: TextStyle(color: AppColors.textGrey),
+                                                ),
+                                              ),
+                                              ElevatedButton(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: AppColors.statusRed,
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(10),
+                                                  ),
+                                                ),
+                                                onPressed: () => Navigator.pop(ctx, true),
+                                                child: const Text(
+                                                  "Ya, Ubah ke Hutang",
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                        if (confirm != true) return;
+                                      }
+                                      setState(() => _paymentStatus = 'Belum Lunas');
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 13),
+                                    decoration: BoxDecoration(
+                                      color: _paymentStatus == 'Belum Lunas'
+                                          ? AppColors.statusRed
+                                          : AppColors.surfaceGrey,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: _paymentStatus == 'Belum Lunas'
+                                            ? AppColors.statusRed
+                                            : AppColors.borderLight,
+                                      ),
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        "HUTANG",
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          color: _paymentStatus == 'Belum Lunas'
+                                              ? Colors.white
+                                              : AppColors.textGrey,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Divider(height: 26),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text("Subtotal Barang", style: TextStyle(fontSize: 13.5, color: AppColors.textGrey)),
+                              Text(_formatRp(_cartTotal), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                            ],
+                          ),
+                          if (_discount > 0) ...[
+                            const SizedBox(height: 5),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text("Diskon", style: TextStyle(fontSize: 13.5, color: AppColors.textGrey)),
+                                Text("- ${_formatRp(_discount)}", style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.statusRed)),
+                              ],
+                            ),
+                          ],
+                          if (_operationalCost > 0) ...[
+                            const SizedBox(height: 5),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text("Ongkir / Operasional", style: TextStyle(fontSize: 13.5, color: AppColors.textGrey)),
+                                Text("+ ${_formatRp(_operationalCost)}", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textDark)),
+                              ],
+                            ),
+                          ],
+                          if (_cutProfit > 0) ...[
+                            const SizedBox(height: 5),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text("Potong Profit", style: TextStyle(fontSize: 13.5, color: AppColors.statusRed)),
+                                Text("- ${_formatRp(_cutProfit)}", style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.statusRed)),
+                              ],
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ],
-                ),
               ),
             ),
-          ),
 
-        ],
-      ),
+            // STICKY BOTTOM DOCK RINGKAS (TANPA SCROLL TERPISAH!)
+            GlassDock(
+              padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
+              topRadius: 22,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          "Total Transaksi",
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _formatRp(_finalTotal),
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton.icon(
+                    icon: _isSaving
+                        ? DepotLoadingIndicator.compact(
+                            size: 18,
+                            color: Colors.white,
+                          )
+                        : const Icon(LucideIcons.check, color: Colors.white, size: 18),
+                    label: Text(
+                      _isSaving ? "MENYIMPAN..." : "SIMPAN",
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.statusGreen,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _isSaving ? null : _saveChanges,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -303,7 +303,7 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Row(
+          title: Row(
             children: [
               GlassIconBadge(
                 icon: LucideIcons.keyRound,
@@ -334,7 +334,7 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
               children: [
                 Text(
                   'Masukkan password untuk akun $_employeeEmail:',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     color: AppColors.textGrey,
                   ),
@@ -368,7 +368,7 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
           actions: [
             TextButton(
               onPressed: submitting ? null : () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 'BATAL',
                 style: TextStyle(color: AppColors.textGrey),
               ),
@@ -465,14 +465,14 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
             color: AppColors.primaryNavy,
           ),
         ),
-        content: const Text(
+        content: Text(
           'Akun karyawan saat ini akan dilepas dari perangkat ini. Untuk masuk kembali nanti diperlukan Email & Password.',
           style: TextStyle(color: AppColors.textGrey, fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               'Batal',
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -634,7 +634,7 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
                               ),
                             ),
                             const SizedBox(height: 16),
-                            const GlassIconBadge(
+                            GlassIconBadge(
                               icon: LucideIcons.userCheck,
                               iconColor: AppColors.menuTealIcon,
                               bgColor: AppColors.menuTealBg,
@@ -657,7 +657,7 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
                               Text(
                                 _employeeEmail,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textGrey,
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
@@ -665,7 +665,7 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
                               ),
                             ],
                             const SizedBox(height: 8),
-                            const Text(
+                            Text(
                               'Buka kunci cepat untuk melanjutkan sesi kasir tanpa mengetik ulang email & password.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
@@ -775,7 +775,7 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
                                   ),
                                 ),
                                 style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(
+                                  side: BorderSide(
                                     color: AppColors.menuBlueBorder,
                                     width: 1.3,
                                   ),

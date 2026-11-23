@@ -8,6 +8,7 @@ import '../helpers/employee_account_helper.dart';
 import '../helpers/session_manager.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
+import '../widgets/bos_logo_whoosh.dart';
 import 'dashboard_screen.dart';
 import 'employee_lock_screen.dart';
 import 'login_screen.dart';
@@ -145,26 +146,13 @@ class _SplashScreenState extends State<SplashScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Hero Custom Lottie Motion Emblem (Orbiting Rings + Radar Ripples + Animated Storefront)
-                RepaintBoundary(
-                  child: SizedBox(
-                    width: 210,
-                    height: 210,
-                    child: Lottie.asset(
-                      'assets/animations/splash_store_motion.json',
-                      repeat: true,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                )
-                    .animate()
-                    .fadeIn(duration: 420.ms)
-                    .scale(
-                      begin: const Offset(0.86, 0.86),
-                      end: const Offset(1.0, 1.0),
-                      duration: 500.ms,
-                      curve: Curves.easeOutBack,
-                    ),
+                // Hero Logo Pilihan 1 dengan Animasi Whoosh (Elemen Logo Bergerak & Berkumpul)
+                const BosLogoWhoosh(
+                  size: 196,
+                  introDuration: Duration(milliseconds: 1450),
+                  loopIdleFloat: true,
+                  showWhooshRings: true,
+                ),
 
                 const SizedBox(height: 18),
 

@@ -166,7 +166,7 @@ void _processPayment() async {
                 const SizedBox(height: 30),
 
                 // --- IDENTITAS PELANGGAN LENGKAP ---
-                const Text("Data Pelanggan (Opsional)", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                Text("Data Pelanggan (Opsional)", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
                 const SizedBox(height: 10),
                 Autocomplete<String>(
                   optionsBuilder: (TextEditingValue textEditingValue) {
@@ -194,7 +194,7 @@ void _processPayment() async {
                 const SizedBox(height: 25),
 
                 // --- METODE PEMBAYARAN ---
-                const Text("Metode Pembayaran", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                Text("Metode Pembayaran", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -206,7 +206,7 @@ void _processPayment() async {
                 const SizedBox(height: 25),
                 
                 // --- STATUS LUNAS / BON ---
-                const Text("Status Pembayaran", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                Text("Status Pembayaran", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -219,7 +219,7 @@ void _processPayment() async {
                 const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Divider(thickness: 1)),
 
                 // --- PENYESUAIAN (BENSIN & TOTAL FINAL) ---
-                const Text("Penyesuaian", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                Text("Penyesuaian", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _bensinController, keyboardType: TextInputType.number,

@@ -178,7 +178,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
           iconTheme: const IconThemeData(color: AppColors.pureWhite),
           elevation: 0,
         ),
-        body: const LiquidAmbientBackground(
+        body: LiquidAmbientBackground(
           child: Center(
             child: Text(
               "Barang ini belum punya kode Barcode!",
@@ -260,7 +260,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
               children: [
                 Text(
                   "Preview Stiker (${_paperWidthMm}mm • $scalePct%)",
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textGrey,
                     fontWeight: FontWeight.bold,
                     fontSize: 13,

@@ -48,7 +48,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Row(
+          title: Row(
             children: [
               GlassIconBadge(
                 icon: Icons.person_add_alt_1_rounded,
@@ -159,7 +159,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                     createLoginAccount
                         ? "Karyawan login di HP sendiri pakai Email & Password ini. Otomatis tersambung ke database toko Anda tanpa email pribadi Anda nyangkut di HP karyawan."
                         : "Hanya daftar nama shift kasir untuk perangkat/tablet toko yang sudah terhubung akun Bos.",
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       color: AppColors.textDark,
                       height: 1.35,
@@ -233,7 +233,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
               onPressed: _controller.isLoading.value
                   ? null
                   : () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 "Batal",
                 style: TextStyle(color: AppColors.textGrey),
               ),
@@ -334,7 +334,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const GlassIconBadge(
+                      GlassIconBadge(
                         icon: Icons.people_outline_rounded,
                         iconColor: AppColors.menuBlueIcon,
                         bgColor: AppColors.menuBlueBg,
@@ -343,7 +343,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                         radius: 20,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         "Belum ada karyawan terdaftar",
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
@@ -352,7 +352,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         "Tekan tombol + di bawah untuk membuat akun Email & Password karyawan yang langsung terhubung ke toko Anda.",
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -426,7 +426,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                                     Expanded(
                                       child: Text(
                                         name,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 15,
                                           color: AppColors.textDark,
@@ -462,7 +462,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                                   hasLogin
                                       ? email
                                       : "Shift Tablet (Tanpa Email Login)",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
                                     color: AppColors.textGrey,
                                   ),
@@ -510,7 +510,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                               },
                             ),
                             const Spacer(),
-                            const Text(
+                            Text(
                               "Akses",
                               style: TextStyle(
                                 fontSize: 12,
@@ -554,7 +554,7 @@ class _EmployeeManagementScreenState extends State<EmployeeManagementScreen> {
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(ctx),
-                                      child: const Text(
+                                      child: Text(
                                         "Batal",
                                         style: TextStyle(
                                           color: AppColors.textGrey,

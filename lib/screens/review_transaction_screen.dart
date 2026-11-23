@@ -156,7 +156,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                   TextField(
                     decoration: InputDecoration(
                       hintText: "Cari nama atau No. HP...",
-                      prefixIcon: const Icon(Icons.search, color: AppColors.textGrey),
+                      prefixIcon: Icon(Icons.search, color: AppColors.textGrey),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                       filled: true,
@@ -167,7 +167,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                   const SizedBox(height: 10),
                   Expanded(
                     child: filteredList.isEmpty 
-                      ? const Center(child: Text("Pelanggan tidak ditemukan", style: TextStyle(color: AppColors.textGrey)))
+                      ? Center(child: Text("Pelanggan tidak ditemukan", style: TextStyle(color: AppColors.textGrey)))
                       : ListView.separated(
                           itemCount: filteredList.length,
                           separatorBuilder: (_, __) => const Divider(height: 1),
@@ -175,9 +175,9 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                             final cust = filteredList[i];
                             return ListTile(
                               contentPadding: const EdgeInsets.symmetric(vertical: 5),
-                              leading: const CircleAvatar(backgroundColor: AppColors.menuTealBg, child: Icon(Icons.person, color: AppColors.menuTealIcon)),
+                              leading: CircleAvatar(backgroundColor: AppColors.menuTealBg, child: Icon(Icons.person, color: AppColors.menuTealIcon)),
                               title: Text(cust['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryNavy)),
-                              subtitle: Text("${cust['phone'] ?? '-'}\n${cust['address'] ?? '-'}", style: const TextStyle(fontSize: 12, height: 1.3, color: AppColors.textDark)),
+                              subtitle: Text("${cust['phone'] ?? '-'}\n${cust['address'] ?? '-'}", style: TextStyle(fontSize: 12, height: 1.3, color: AppColors.textDark)),
                               isThreeLine: true,
                               onTap: () {
                                 setState(() {
@@ -195,7 +195,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
               )
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("TUTUP", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold))),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text("TUTUP", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold))),
             ],
           );
         }
@@ -299,7 +299,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("BATAL", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold))),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text("BATAL", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                 onPressed: () {
@@ -553,7 +553,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text("Edit Pesanan", style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                    Text("Edit Pesanan", style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
                     const SizedBox(height: 5),
                     Text(modalProdName, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppColors.primaryNavy)),
                     const SizedBox(height: 5),
@@ -622,7 +622,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                       ],
                     ),
                     
-                    Text(getUnitLabel(unitMode), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey)),
+                    Text(getUnitLabel(unitMode), style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey)),
                     if (stockInfo.isNotEmpty) 
                       Container(
                         margin: const EdgeInsets.only(top: 15),
@@ -648,7 +648,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                     const SizedBox(height: 20),
                     Row(
                       children: [
-                        Expanded(child: OutlinedButton(style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))), onPressed: () => Navigator.pop(ctx), child: const Text("Batal", style: TextStyle(color: AppColors.textGrey)))),
+                        Expanded(child: OutlinedButton(style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))), onPressed: () => Navigator.pop(ctx), child: Text("Batal", style: TextStyle(color: AppColors.textGrey)))),
                         const SizedBox(width: 10),
                         Expanded(child: ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))), 
@@ -658,7 +658,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
 
                             if (activeDeduction > product.physicalStock) {
                               if(mounted) {
-                                showDialog(context: context, builder: (c) => AlertDialog(backgroundColor: AppColors.pureWhite, title: const Text("Stok Kurang!", style: TextStyle(color: AppColors.statusRed, fontWeight: FontWeight.bold)), content: Text("Butuh: $activeDeduction\nTersedia Fisik: ${product.physicalStockDisplay}", style: const TextStyle(color: AppColors.textDark)), actions: [TextButton(onPressed: ()=>Navigator.pop(c), child: const Text("OK", style: TextStyle(color: AppColors.primaryNavy)))]));
+                                showDialog(context: context, builder: (c) => AlertDialog(backgroundColor: AppColors.pureWhite, title: const Text("Stok Kurang!", style: TextStyle(color: AppColors.statusRed, fontWeight: FontWeight.bold)), content: Text("Butuh: $activeDeduction\nTersedia Fisik: ${product.physicalStockDisplay}", style: TextStyle(color: AppColors.textDark)), actions: [TextButton(onPressed: ()=>Navigator.pop(c), child: const Text("OK", style: TextStyle(color: AppColors.primaryNavy)))]));
                               }
                               return;
                             }
@@ -725,12 +725,12 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
           ),
           content: Text(
             "Transaksi ini terdeteksi RUGI sebesar ${_formatRp(estimasiUntung)} dari harga modal.\n\nYakin ingin tetap melanjutkan?",
-            style: const TextStyle(color: AppColors.textDark, fontSize: 15)
+            style: TextStyle(color: AppColors.textDark, fontSize: 15)
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx), 
-              child: const Text("Batal", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold))
+              child: Text("Batal", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold))
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusRed, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
@@ -946,8 +946,8 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(itemName, style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
-            Text("Total dibeli: ${_formatQtyClean(maxReqQty)} $unitLabel", style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+            Text(itemName, style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark)),
+            Text("Total dibeli: ${_formatQtyClean(maxReqQty)} $unitLabel", style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
             const SizedBox(height: 12),
             TextField(
               controller: ctrl,
@@ -962,7 +962,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Batal", style: TextStyle(color: AppColors.textGrey))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text("Batal", style: TextStyle(color: AppColors.textGrey))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
             onPressed: () {
@@ -1037,7 +1037,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(fontSize: 11, color: AppColors.textGrey),
+                    style: TextStyle(fontSize: 11, color: AppColors.textGrey),
                   ),
                 ],
               ),
@@ -1095,7 +1095,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
               radius: 14,
               borderColor: AppColors.menuAmberIcon.withValues(alpha: 0.45),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.info_outline, color: AppColors.menuAmberIcon, size: 18),
@@ -1298,7 +1298,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                             onPressed: _showCubicSelectionDialog, 
                           )
                         else
-                          Text("${_editableCart.length} Item", style: const TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+                          Text("${_editableCart.length} Item", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -1433,7 +1433,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                                         Text("- $prodName", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                                                         Padding(
                                                           padding: const EdgeInsets.only(left: 12, top: 2),
-                                                          child: Text("$qtyStr $unitName = $volStr cm", style: const TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.bold)),
+                                                          child: Text("$qtyStr $unitName = $volStr cm", style: TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.bold)),
                                                         ),
                                                       ],
                                                     ),
@@ -1526,7 +1526,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             crossAxisAlignment: CrossAxisAlignment.end,
                                             children: [
-                                              Text("Total Vol = $pVolStr cm", style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey, fontSize: 13)),
+                                              Text("Total Vol = $pVolStr cm", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey, fontSize: 13)),
                                               Column(
                                                 crossAxisAlignment: CrossAxisAlignment.end,
                                                 children: [
@@ -1534,7 +1534,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                                     Text("Eceran = ${_formatRp(pTotalAmtEceran)}", style: const TextStyle(color: AppColors.statusRed, fontSize: 11, fontWeight: FontWeight.bold, decoration: TextDecoration.lineThrough)),
                                                   
                                                   const SizedBox(height: 4),
-                                                  Text("Total Harga = ${_formatRp(pTotalCubicated)}", style: const TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
+                                                  Text("Total Harga = ${_formatRp(pTotalCubicated)}", style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
                                                   
                                                   const SizedBox(height: 4),
                                                   Text("Harga Akhir = ${_formatRp(pRoundedTotal)}", style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.primaryNavy, fontSize: 15)),
@@ -1580,7 +1580,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                     return ListTile(
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                                       title: Text(prodName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                                      subtitle: Text("$qtyAsliStr ${item['unit_type']}", style: const TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.bold)),
+                                      subtitle: Text("$qtyAsliStr ${item['unit_type']}", style: TextStyle(fontSize: 12, color: AppColors.textDark, fontWeight: FontWeight.bold)),
                                       trailing: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
@@ -1685,7 +1685,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                             Expanded(
                               child: Text(
                                 DateFormat('dd MMMM yyyy, HH:mm', 'id_ID').format(_transactionDate),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textDark),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textDark),
                               ),
                             ),
                             const Text("UBAH", style: TextStyle(color: AppColors.menuBlueIcon, fontWeight: FontWeight.bold, fontSize: 12)),

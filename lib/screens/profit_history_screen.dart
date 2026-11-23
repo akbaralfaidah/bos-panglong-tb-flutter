@@ -125,7 +125,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: AppColors.primaryNavy,
               onPrimary: Colors.white,
               onSurface: AppColors.textDark,
@@ -310,7 +310,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               "Pemasukan",
                               style: TextStyle(
                                 color: AppColors.textGrey,
@@ -394,7 +394,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               "Bensin & Opr.",
                               style: TextStyle(
                                 color: AppColors.textGrey,
@@ -429,7 +429,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               "Diputar ke Gudang",
                               style: TextStyle(
                                 color: AppColors.textGrey,
@@ -494,7 +494,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
               isLoading: _isLoading,
               message: "Menghitung riwayat profit...",
               child: _historyData.isEmpty
-                ? const Center(
+                ? Center(
                     child: Text(
                       "Tidak ada riwayat profit / pengeluaran.",
                       style: TextStyle(color: AppColors.textGrey),
@@ -641,7 +641,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
                                           const SizedBox(height: 4),
                                           Text(
                                             item['subtitle'],
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               color: AppColors.textDark,
                                             ),
@@ -664,7 +664,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
-                                              const Icon(
+                                              Icon(
                                                 LucideIcons.clock,
                                                 size: 12,
                                                 color: AppColors.textGrey,
@@ -672,7 +672,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
                                               const SizedBox(width: 4),
                                               Text(
                                                 "$formattedTime WIB",
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 10,
                                                   color: AppColors.textGrey,
                                                 ),
@@ -697,7 +697,7 @@ class _ProfitHistoryScreenState extends State<ProfitHistoryScreen> {
                                         ),
                                         Text(
                                           labelType,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 10,
                                             color: AppColors.textGrey,
                                           ),

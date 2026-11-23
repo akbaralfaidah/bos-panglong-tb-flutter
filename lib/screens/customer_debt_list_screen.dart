@@ -85,7 +85,7 @@ class _CustomerDebtListScreenState extends State<CustomerDebtListScreen> {
       builder: (ctx) => FractionallySizedBox(
         heightFactor: 0.6,
         child: Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.backgroundWhite,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
@@ -163,9 +163,9 @@ class _CustomerDebtListScreenState extends State<CustomerDebtListScreen> {
                         ),
                         subtitle: Text(
                           "$dateStr • Sisa: ${_formatRp(sisa)}",
-                          style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+                          style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                         ),
-                        trailing: const Icon(
+                        trailing: Icon(
                           Icons.arrow_forward_ios,
                           size: 16,
                           color: AppColors.textGrey,
@@ -209,7 +209,7 @@ class _CustomerDebtListScreenState extends State<CustomerDebtListScreen> {
             const SizedBox(height: 4),
             Text(
               "INV-$transId",
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 color: AppColors.textGrey,
                 fontWeight: FontWeight.normal,
@@ -285,7 +285,7 @@ class _CustomerDebtListScreenState extends State<CustomerDebtListScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Batal",
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -390,7 +390,7 @@ class _CustomerDebtListScreenState extends State<CustomerDebtListScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               "Total Sisa Hutang",
                               style: TextStyle(
                                 color: AppColors.textGrey,
@@ -605,7 +605,7 @@ class _CustomerDebtListScreenState extends State<CustomerDebtListScreen> {
                                     const SizedBox(height: 4),
                                     Text(
                                       dateStr,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.textGrey,
                                         fontSize: 12,
                                       ),
@@ -636,7 +636,7 @@ class _CustomerDebtListScreenState extends State<CustomerDebtListScreen> {
                                 children: [
                                   Text(
                                     "Total: ${_formatRp(totalPrice)}",
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textGrey,
                                     ),

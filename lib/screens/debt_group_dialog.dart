@@ -234,7 +234,7 @@ class _DebtGroupDialogState extends State<DebtGroupDialog> {
                           onChanged: (v) => setState(() => _searchQuery = v),
                           decoration: InputDecoration(
                             hintText: "Cari pelanggan...",
-                            prefixIcon: const Icon(Icons.search, color: AppColors.textGrey),
+                            prefixIcon: Icon(Icons.search, color: AppColors.textGrey),
                             suffixIcon: _searchQuery.isNotEmpty
                                 ? IconButton(
                                     icon: const Icon(Icons.clear, size: 18),
@@ -310,7 +310,7 @@ class _DebtGroupDialogState extends State<DebtGroupDialog> {
                                       ? "Tidak ditemukan pelanggan \"$_searchQuery\""
                                       : "Tidak ada pelanggan hutang yang tersedia",
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(color: AppColors.textGrey),
+                                  style: TextStyle(color: AppColors.textGrey),
                                 ),
                               ],
                             ),

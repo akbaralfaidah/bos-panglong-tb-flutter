@@ -15,6 +15,7 @@ import '../helpers/session_manager.dart';
 import 'auth_success_transition_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
+import '../widgets/bos_logo_whoosh.dart';
 import '../helpers/app_notification.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -148,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "BATAL",
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -198,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
           ),
-          title: const Row(
+          title: Row(
             children: [
               GlassIconBadge(
                 icon: LucideIcons.userCheck,
@@ -226,7 +227,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   "Masukkan Email & Password yang dibuatkan Pemilik Toko. Akun Anda akan otomatis terhubung ke database toko.",
                   style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
                 ),
@@ -271,7 +272,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
           actions: [
             TextButton(
               onPressed: submitting ? null : () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 "BATAL",
                 style: TextStyle(color: AppColors.textGrey),
               ),
@@ -451,7 +452,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
               }).toList();
 
               if (activeDocs.isEmpty) {
-                return const Padding(
+                return Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: Text(
                     "Belum ada data karyawan aktif.\n\nMinta Bos tambahkan dari menu Pengaturan -> Kelola Karyawan.",
@@ -478,13 +479,13 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                       side: BorderSide(color: Colors.grey.shade200),
                     ),
                     child: ListTile(
-                      leading: const CircleAvatar(
+                      leading: CircleAvatar(
                         backgroundColor: AppColors.menuTealBg,
                         child: Icon(LucideIcons.userCheck, color: AppColors.menuTealIcon, size: 18),
                       ),
                       title: Text(
                         empName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: AppColors.textDark,
                         ),
@@ -535,7 +536,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "BATAL",
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -664,7 +665,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                Text(
                   "Untuk mengaktifkan sidik jari/Face ID di HP ini, masukkan PIN Pemilik Toko Anda:",
                   style: TextStyle(fontSize: 13, color: AppColors.textDark),
                 ),
@@ -693,7 +694,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text(
+                child: Text(
                   "BATAL",
                   style: TextStyle(color: AppColors.textGrey),
                 ),
@@ -841,16 +842,11 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                                         ),
                                       ),
                                     )
-                                  : RepaintBoundary(
-                                      child: SizedBox(
-                                        width: 176,
-                                        height: 176,
-                                        child: Lottie.asset(
-                                          'assets/animations/splash_store_motion.json',
-                                          repeat: true,
-                                          fit: BoxFit.contain,
-                                        ),
-                                      ),
+                                  : const BosLogoWhoosh(
+                                      size: 164,
+                                      introDuration: Duration(milliseconds: 1350),
+                                      loopIdleFloat: true,
+                                      showWhooshRings: true,
                                     ),
                             ),
                             const SizedBox(height: 22),
@@ -928,14 +924,18 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                           child: Container(
                             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [Color(0xFFFFFFFF), Color(0xFFF4F8FF)],
+                                colors: AppColors.isDark
+                                    ? const [Color(0xFF162033), Color(0xFF0F172A)]
+                                    : const [Color(0xFFFFFFFF), Color(0xFFF4F8FF)],
                               ),
                               borderRadius: BorderRadius.circular(28),
                               border: Border.all(
-                                color: Colors.white,
+                                color: AppColors.isDark
+                                    ? const Color(0xFF293548)
+                                    : Colors.white,
                                 width: 1.5,
                               ),
                             ),
@@ -964,7 +964,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                const Text(
+                                Text(
                                   "Masuk sesuai peran Anda di toko",
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -990,7 +990,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                                         width: 1.3,
                                       ),
                                     ),
-                                    child: const Row(
+                                    child: Row(
                                       children: [
                                         GlassIconBadge(
                                           icon: LucideIcons.userCheck,
@@ -1072,7 +1072,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                                               ),
                                             ],
                                           ),
-                                          child: const Row(
+                                          child: Row(
                                             children: [
                                               GlassIconBadge(
                                                 icon: LucideIcons.shieldCheck,
@@ -1198,7 +1198,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                                 ],
 
                                 const SizedBox(height: 14),
-                                const Text(
+                                Text(
                                   "Versi 2.2 • Frosted Sapphire",
                                   textAlign: TextAlign.center,
                                   style: TextStyle(

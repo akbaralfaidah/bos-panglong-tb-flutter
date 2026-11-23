@@ -200,18 +200,18 @@ class _ModalTransactionDetailScreenState extends State<ModalTransactionDetailScr
                 ),
               ),
               ListTile(
-                leading: const CircleAvatar(
+                leading: CircleAvatar(
                   backgroundColor: AppColors.menuTealBg,
                   child: Icon(Icons.camera_alt, color: AppColors.menuTealIcon),
                 ),
-                title: const Text(
+                title: Text(
                   'Ambil dari Kamera',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: AppColors.textDark,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Foto struk fisik atau uang tunai',
                   style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                 ),
@@ -221,18 +221,18 @@ class _ModalTransactionDetailScreenState extends State<ModalTransactionDetailScr
                 },
               ),
               ListTile(
-                leading: const CircleAvatar(
+                leading: CircleAvatar(
                   backgroundColor: AppColors.menuAmberBg,
                   child: Icon(Icons.image, color: AppColors.menuAmberIcon),
                 ),
-                title: const Text(
+                title: Text(
                   'Upload dari Galeri / WA',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: AppColors.textDark,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Screenshot transfer atau resi digital',
                   style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                 ),
@@ -372,14 +372,14 @@ class _ModalTransactionDetailScreenState extends State<ModalTransactionDetailScr
               ),
             ],
           ),
-          content: const Text(
+          content: Text(
             "Bukti pembayaran sudah diambil sebelumnya.\n\nApakah kamu yakin ingin melanjutkan pengambilan ulang foto bukti pembayaran? Foto lama akan terganti.",
             style: TextStyle(color: AppColors.textDark, height: 1.4),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 "Batal",
                 style: TextStyle(
                   color: AppColors.textGrey,
@@ -666,7 +666,7 @@ class _ModalTransactionDetailScreenState extends State<ModalTransactionDetailScr
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Batal",
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -729,14 +729,14 @@ class _ModalTransactionDetailScreenState extends State<ModalTransactionDetailScr
             ),
           ],
         ),
-        content: const Text(
+        content: Text(
           "PERINGATAN KERAS:\nTindakan ini akan:\n1. Menghapus nota ini permanen dari laporan.\n2. Menghapus riwayat cicilan (jika ada).\n3. Mengembalikan stok barang ke gudang.\n\nApakah lu yakin ingin membatalkan transaksi ini?",
           style: TextStyle(color: AppColors.textDark, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "TIDAK",
               style: TextStyle(
                 color: AppColors.textGrey,
@@ -1854,7 +1854,7 @@ class _ModalTransactionDetailScreenState extends State<ModalTransactionDetailScr
 
                     if (!widget.isNewTransaction &&
                         (_payments.isNotEmpty || !isLunas)) ...[
-                      const Align(
+                      Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
                           "Riwayat Pembayaran (Cicilan)",
@@ -1891,14 +1891,14 @@ class _ModalTransactionDetailScreenState extends State<ModalTransactionDetailScr
                                   ),
                                   title: Text(
                                     _formatRp(p['amount_paid']),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.textDark,
                                     ),
                                   ),
                                   subtitle: Text(
                                     "${DateFormat('dd MMM yyyy HH:mm').format(DateTime.parse(p['payment_date']))}\nCatatan: ${p['note'] ?? '-'}",
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.textGrey,
                                       fontSize: 12,
                                     ),

@@ -177,7 +177,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                       ],
                     ),
                     const SizedBox(height: 5),
-                    const Text("Masukkan berat per satuan untuk setiap barang", style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                    Text("Masukkan berat per satuan untuk setiap barang", style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
                     const SizedBox(height: 15),
 
                     // Content
@@ -213,7 +213,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                                             maxLines: 2, overflow: TextOverflow.ellipsis),
                                           const SizedBox(height: 2),
                                           Text("$qtyStr ${item.unitName}",
-                                            style: const TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                                            style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
                                           Text("Modal: ${_formatRp((_originalExpenses[i] / item.addedQty).round())}/${item.unitName}",
                                             style: const TextStyle(color: AppColors.menuAmberIcon, fontSize: 11, fontWeight: FontWeight.w600)),
                                         ],
@@ -229,7 +229,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                                           labelText: "Berat",
                                           labelStyle: const TextStyle(fontSize: 12),
                                           suffixText: "kg",
-                                          suffixStyle: const TextStyle(color: AppColors.textGrey, fontSize: 12),
+                                          suffixStyle: TextStyle(color: AppColors.textGrey, fontSize: 12),
                                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                           filled: true,
@@ -321,8 +321,8 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 6),
-                                  Text("Total Berat: ${totalBerat.toStringAsFixed(2)} kg", style: const TextStyle(color: AppColors.textGrey, fontSize: 13)),
-                                  Text("Ongkir/kg: ${_formatRp((ongkirTotal / totalBerat).round())}", style: const TextStyle(color: AppColors.textGrey, fontSize: 13)),
+                                  Text("Total Berat: ${totalBerat.toStringAsFixed(2)} kg", style: TextStyle(color: AppColors.textGrey, fontSize: 13)),
+                                  Text("Ongkir/kg: ${_formatRp((ongkirTotal / totalBerat).round())}", style: TextStyle(color: AppColors.textGrey, fontSize: 13)),
                                   const SizedBox(height: 10),
 
                                   // Detail per item
@@ -344,14 +344,14 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              const Text("Harga Beli:", style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                                              Text("Harga Beli:", style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                                               Text("${_formatRp(hargaBeliSatuan.round())}/${_items[i].unitName}", style: const TextStyle(fontSize: 12)),
                                             ],
                                           ),
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              const Text("Ongkir/Satuan:", style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                                              Text("Ongkir/Satuan:", style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                                               Text("+ ${_formatRp(calcOngkirPerUnit[i]!.round())}", style: const TextStyle(fontSize: 12, color: AppColors.menuAmberIcon, fontWeight: FontWeight.bold)),
                                             ],
                                           ),
@@ -554,7 +554,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("BATAL", style: TextStyle(color: AppColors.textGrey))),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text("BATAL", style: TextStyle(color: AppColors.textGrey))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                 onPressed: () {
@@ -626,7 +626,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                 radius: 11,
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -756,7 +756,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
         ),
         body: LiquidAmbientBackground(
           child: _items.isEmpty 
-            ? const Center(child: Text("Tidak ada barang untuk di-review", style: TextStyle(color: AppColors.textGrey)))
+            ? Center(child: Text("Tidak ada barang untuk di-review", style: TextStyle(color: AppColors.textGrey)))
             : Column(
                 children: [
                   // 🚚 Ongkir Section (di atas list)
@@ -816,7 +816,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                                       children: [
                                         Text(displayName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primaryNavy)),
                                         const SizedBox(height: 4),
-                                        Text("Masuk: $qtyStr ${item.unitName}", style: const TextStyle(color: AppColors.textGrey, fontSize: 13)),
+                                        Text("Masuk: $qtyStr ${item.unitName}", style: TextStyle(color: AppColors.textGrey, fontSize: 13)),
                                       ],
                                     ),
                                   ),
@@ -860,14 +860,14 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                                   Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text("Total Diterima", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
+                                      Text("Total Diterima", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
                                       Text("${item.finalStockAdd} Pcs/Btg", style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.statusGreen, fontSize: 14)),
                                     ],
                                   ),
                                   Column(
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
-                                      const Text("Harga Beli (Modal)", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
+                                      Text("Harga Beli (Modal)", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
                                       Text(_formatRp(item.totalExpense), style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.statusRed, fontSize: 15)),
                                     ],
                                   )
@@ -980,7 +980,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text("Total Item:", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+                    Text("Total Item:", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
                     Text("${_items.length} Barang", style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryNavy)),
                   ],
                 ),
@@ -990,7 +990,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                   children: [
                     Text(
                       _ongkirApplied ? "Total (Termasuk Ongkir):" : "Total Uang Keluar:",
-                      style: const TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold),
                     ),
                     Text(_formatRp(_totalExpense), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: AppColors.statusRed)),
                   ],

@@ -614,7 +614,7 @@ class _CashierScreenState extends State<CashierScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       "Tambah ke Keranjang",
                       style: TextStyle(color: AppColors.textGrey, fontSize: 12),
                     ),
@@ -775,7 +775,7 @@ class _CashierScreenState extends State<CashierScreen>
                     ),
                     Text(
                       getUnitLabel(unitMode),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: AppColors.textGrey,
                       ),
@@ -877,7 +877,7 @@ class _CashierScreenState extends State<CashierScreen>
                               ),
                             ),
                             onPressed: () => Navigator.pop(ctx),
-                            child: const Text(
+                            child: Text(
                               "Batal",
                               style: TextStyle(color: AppColors.textGrey),
                             ),
@@ -923,7 +923,7 @@ class _CashierScreenState extends State<CashierScreen>
                                       ),
                                       content: Text(
                                         "Butuh dimasukkan: $requiredStock\nSisa Fisik di Depot: ${_fmtQtyClean(maxPhysical)}",
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.textDark,
                                         ),
                                       ),
@@ -1093,7 +1093,7 @@ class _CashierScreenState extends State<CashierScreen>
                   const Divider(height: 1),
                   Expanded(
                     child: _cart.isEmpty
-                        ? const Center(child: Text("Keranjang kosong.", style: TextStyle(color: AppColors.textGrey)))
+                        ? Center(child: Text("Keranjang kosong.", style: TextStyle(color: AppColors.textGrey)))
                         : ListView.separated(
                             controller: scrollCtrl,
                             padding: const EdgeInsets.all(16),
@@ -1112,7 +1112,7 @@ class _CashierScreenState extends State<CashierScreen>
                                       children: [
                                         Text(pName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.primaryNavy)),
                                         const SizedBox(height: 2),
-                                        Text("$qtyStr ${c.unitName}  •  ${_formatRp(c.sellPrice)}/${c.unitName}", style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                                        Text("$qtyStr ${c.unitName}  •  ${_formatRp(c.sellPrice)}/${c.unitName}", style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                                       ],
                                     ),
                                   ),
@@ -1157,7 +1157,7 @@ class _CashierScreenState extends State<CashierScreen>
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text("Total Tagihan:", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+                            Text("Total Tagihan:", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
                             Text(_formatRp(_cartTotal), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.primaryNavy)),
                           ],
                         ),
@@ -1200,11 +1200,11 @@ class _CashierScreenState extends State<CashierScreen>
                 controller: _searchController,
                 autofocus: true,
                 cursorColor: AppColors.secondaryNavy,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textDark,
                   fontWeight: FontWeight.bold,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: "Cari Produk / Scan...",
                   hintStyle: TextStyle(color: AppColors.textGrey),
                   border: InputBorder.none,
@@ -1215,7 +1215,7 @@ class _CashierScreenState extends State<CashierScreen>
                   _applyFilters();
                 }),
               )
-            : const Text(
+            : Text(
                 "Kasir Toko",
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
@@ -1355,6 +1355,8 @@ class _CashierScreenState extends State<CashierScreen>
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
+                      borderRadius: BorderRadius.circular(18),
+                      dropdownColor: Theme.of(context).cardColor,
                       icon: const Icon(
                         LucideIcons.chevronDown,
                         size: 16,
@@ -1367,7 +1369,7 @@ class _CashierScreenState extends State<CashierScreen>
                       ),
                       decoration: InputDecoration(
                         labelText: "Kategori",
-                        labelStyle: const TextStyle(
+                        labelStyle: TextStyle(
                           color: AppColors.textGrey,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -1382,27 +1384,27 @@ class _CashierScreenState extends State<CashierScreen>
                           minHeight: 0,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF2F6FF),
+                        fillColor: AppColors.menuBlueBg,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 9,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD8E4F8),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.menuBlueBorder,
                             width: 1.2,
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD8E4F8),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.menuBlueBorder,
                             width: 1.2,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
                             color: AppColors.secondaryNavy,
                             width: 1.4,
@@ -1441,6 +1443,8 @@ class _CashierScreenState extends State<CashierScreen>
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
+                      borderRadius: BorderRadius.circular(18),
+                      dropdownColor: Theme.of(context).cardColor,
                       icon: const Icon(
                         LucideIcons.chevronDown,
                         size: 16,
@@ -1453,7 +1457,7 @@ class _CashierScreenState extends State<CashierScreen>
                       ),
                       decoration: InputDecoration(
                         labelText: "Urutkan",
-                        labelStyle: const TextStyle(
+                        labelStyle: TextStyle(
                           color: AppColors.textGrey,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -1468,27 +1472,27 @@ class _CashierScreenState extends State<CashierScreen>
                           minHeight: 0,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF2F6FF),
+                        fillColor: AppColors.menuBlueBg,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 9,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD8E4F8),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.menuBlueBorder,
                             width: 1.2,
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD8E4F8),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.menuBlueBorder,
                             width: 1.2,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
                             color: AppColors.secondaryNavy,
                             width: 1.4,
@@ -1553,7 +1557,7 @@ class _CashierScreenState extends State<CashierScreen>
                         children: [
                           Row(
                             children: [
-                              const Text(
+                              Text(
                                 "Total Tagihan",
                                 style: TextStyle(
                                   fontSize: 12,
@@ -1633,7 +1637,7 @@ class _CashierScreenState extends State<CashierScreen>
     bool isTabKayu,
   ) {
     if (products.isEmpty)
-      return const Center(
+      return Center(
         child: Text(
           "Tidak ada produk di kategori ini.",
           style: TextStyle(color: AppColors.textGrey),
@@ -2035,7 +2039,7 @@ class _CashierScreenState extends State<CashierScreen>
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Icon(
+                Icon(
                   LucideIcons.chevronDown,
                   size: 18,
                   color: AppColors.textGrey,
@@ -2280,7 +2284,7 @@ class _CashierScreenState extends State<CashierScreen>
                       const SizedBox(width: 8),
                     ],
                     if (p.source.isNotEmpty) ...[
-                      const Icon(
+                      Icon(
                         LucideIcons.truck,
                         size: 12,
                         color: AppColors.textGrey,
@@ -2289,7 +2293,7 @@ class _CashierScreenState extends State<CashierScreen>
                       Expanded(
                         child: Text(
                           p.source,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textGrey,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -2414,7 +2418,7 @@ class _CashierScreenState extends State<CashierScreen>
 
                 if (inCartCount > 0) ...[
                   const Divider(height: 25),
-                  const Text(
+                  Text(
                     "DI KERANJANG:",
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -2528,7 +2532,7 @@ class _CashierScreenState extends State<CashierScreen>
               alignment: Alignment.centerLeft,
               child: Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textDark,

@@ -73,13 +73,16 @@ class GlassContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final BorderRadius br = BorderRadius.circular(borderRadius);
+    final bool appDark = AppColors.isDark ||
+        Theme.of(context).brightness == Brightness.dark;
+    final Color surfaceBase = AppColors.cardSurface;
 
     final Color softTint = tintColor != null
         ? Color.alphaBlend(
-            tintColor!.withValues(alpha: 0.06),
-            Colors.white,
+            tintColor!.withValues(alpha: appDark ? 0.14 : 0.06),
+            surfaceBase,
           )
-        : Colors.white;
+        : surfaceBase;
 
     final List<Color> gradientColors = isDark
         ? [
@@ -88,7 +91,7 @@ class GlassContainer extends StatelessWidget {
           ]
         : [
             softTint,
-            Colors.white,
+            surfaceBase,
           ];
 
     final Color resolvedBorder = borderColor ??
@@ -96,10 +99,12 @@ class GlassContainer extends StatelessWidget {
             ? Colors.white.withValues(alpha: 0.25)
             : (tintColor != null
                 ? Color.alphaBlend(
-                    tintColor!.withValues(alpha: 0.22),
+                    tintColor!.withValues(alpha: appDark ? 0.34 : 0.22),
                     AppColors.borderLight,
                   )
-                : const Color(0xFFE6E9F2)));
+                : (appDark
+                    ? const Color(0xFF273449)
+                    : const Color(0xFFE6E9F2))));
 
     final Widget card = Container(
       margin: margin,
@@ -116,13 +121,13 @@ class GlassContainer extends StatelessWidget {
             [
               BoxShadow(
                 color: (tintColor ?? const Color(0xFF0F172A))
-                    .withValues(alpha: isDark ? 0.20 : 0.06),
+                    .withValues(alpha: (isDark || appDark) ? 0.26 : 0.06),
                 blurRadius: 16,
                 offset: const Offset(0, 5),
               ),
               BoxShadow(
                 color: const Color(0xFF0F172A)
-                    .withValues(alpha: isDark ? 0.10 : 0.03),
+                    .withValues(alpha: (isDark || appDark) ? 0.16 : 0.03),
                 blurRadius: 3,
                 offset: const Offset(0, 1),
               ),
@@ -156,6 +161,8 @@ class GlassDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool tablet = ResponsiveLayout.isTablet(context);
+    final bool appDark = AppColors.isDark ||
+        Theme.of(context).brightness == Brightness.dark;
     final BorderRadius br = BorderRadius.circular(topRadius);
 
     return SafeArea(
@@ -170,14 +177,16 @@ class GlassDock extends StatelessWidget {
               margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               padding: padding,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.cardSurface,
                 borderRadius: br,
-                border: Border.all(color: const Color(0xFFE5E7EB), width: 1.1),
-                boxShadow: const [
+                border: Border.all(color: AppColors.borderLight, width: 1.1),
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x120F172A),
+                    color: appDark
+                        ? const Color(0x55020617)
+                        : const Color(0x120F172A),
                     blurRadius: 16,
-                    offset: Offset(0, 4),
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
@@ -526,16 +535,23 @@ class LiquidAmbientBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool appDark = AppColors.isDark ||
+        Theme.of(context).brightness == Brightness.dark;
     if (!isDark) {
       return DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFF8F9FD),
-              Color(0xFFF4F6FB),
-            ],
+            colors: appDark
+                ? const [
+                    Color(0xFF0B1120),
+                    Color(0xFF0F172A),
+                  ]
+                : const [
+                    Color(0xFFF8F9FD),
+                    Color(0xFFF4F6FB),
+                  ],
           ),
         ),
         child: child,
@@ -544,16 +560,22 @@ class LiquidAmbientBackground extends StatelessWidget {
 
     return RepaintBoundary(
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            stops: [0.0, 0.55, 1.0],
-            colors: [
-              Color(0xFF1D4ED8),
-              Color(0xFF2563EB),
-              Color(0xFF0D9488),
-            ],
+            stops: const [0.0, 0.55, 1.0],
+            colors: appDark
+                ? const [
+                    Color(0xFF0F172A),
+                    Color(0xFF172554),
+                    Color(0xFF0F3D3E),
+                  ]
+                : const [
+                    Color(0xFF1D4ED8),
+                    Color(0xFF2563EB),
+                    Color(0xFF0D9488),
+                  ],
           ),
         ),
         child: CustomPaint(
@@ -592,11 +614,11 @@ class CobaltAppBarBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardSurface,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFECEEF5), width: 1.0),
+          bottom: BorderSide(color: AppColors.borderLight, width: 1.0),
         ),
       ),
     );

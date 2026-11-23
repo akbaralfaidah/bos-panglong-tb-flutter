@@ -239,7 +239,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               ? "Karyawan? Langsung login dengan Email & Password dari Pemilik Toko."
                               : "Khusus pendaftaran toko baru.",
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textGrey,
                           ),

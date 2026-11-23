@@ -207,18 +207,18 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                 ),
               ),
               ListTile(
-                leading: const CircleAvatar(
+                leading: CircleAvatar(
                   backgroundColor: AppColors.menuTealBg,
                   child: Icon(Icons.camera_alt, color: AppColors.menuTealIcon),
                 ),
-                title: const Text(
+                title: Text(
                   'Ambil dari Kamera',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: AppColors.textDark,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Foto struk fisik atau uang tunai',
                   style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                 ),
@@ -228,18 +228,18 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                 },
               ),
               ListTile(
-                leading: const CircleAvatar(
+                leading: CircleAvatar(
                   backgroundColor: AppColors.menuAmberBg,
                   child: Icon(Icons.image, color: AppColors.menuAmberIcon),
                 ),
-                title: const Text(
+                title: Text(
                   'Upload dari Galeri / WA',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: AppColors.textDark,
                   ),
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Screenshot transfer atau resi digital',
                   style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                 ),
@@ -372,14 +372,14 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
               ),
             ],
           ),
-          content: const Text(
+          content: Text(
             "Bukti pembayaran sudah diambil sebelumnya.\n\nApakah kamu yakin ingin melanjutkan pengambilan ulang foto bukti pembayaran? Foto lama akan terganti.",
             style: TextStyle(color: AppColors.textDark, height: 1.4),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text(
+              child: Text(
                 "Batal",
                 style: TextStyle(
                   color: AppColors.textGrey,
@@ -691,7 +691,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Batal",
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -754,14 +754,14 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
             ),
           ],
         ),
-        content: const Text(
+        content: Text(
           "PERINGATAN KERAS:\nTindakan ini akan:\n1. Menghapus nota ini permanen dari laporan.\n2. Menghapus riwayat cicilan (jika ada).\n3. Mengembalikan stok barang ke gudang.\n\nApakah lu yakin ingin membatalkan transaksi ini?",
           style: TextStyle(color: AppColors.textDark, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "TIDAK",
               style: TextStyle(
                 color: AppColors.textGrey,
@@ -1004,7 +1004,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       "Masukkan jumlah barang yang keluar gudang hari ini:",
                       style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                     ),
@@ -1103,7 +1103,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text("Batal", style: TextStyle(color: AppColors.textGrey)),
+                child: Text("Batal", style: TextStyle(color: AppColors.textGrey)),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -1157,7 +1157,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Semua sisa barang titipan berikut akan ditandai keluar dari gudang:", style: TextStyle(fontSize: 12, color: AppColors.textDark)),
+            Text("Semua sisa barang titipan berikut akan ditandai keluar dari gudang:", style: TextStyle(fontSize: 12, color: AppColors.textDark)),
             const SizedBox(height: 10),
             ...takeAllMap.entries.map((entry) {
               var item = _items[entry.key];
@@ -1179,7 +1179,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Batal", style: TextStyle(color: AppColors.textGrey))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text("Batal", style: TextStyle(color: AppColors.textGrey))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusGreen, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
             onPressed: () {
@@ -1268,7 +1268,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                           children: [
                             Text(pName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryNavy)),
                             const SizedBox(height: 2),
-                            Text("Total Pembelian: ${_formatQtyClean(reqMax)} $unit", style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
+                            Text("Total Pembelian: ${_formatQtyClean(reqMax)} $unit", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
                             const SizedBox(height: 8),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1309,7 +1309,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                                     TextButton(
                                       onPressed: () => setDialogState(() => titipQtyMap[idx] = 0.0),
                                       style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: Size.zero),
-                                      child: const Text("0", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+                                      child: Text("0", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
                                     ),
                                     TextButton(
                                       onPressed: () => setDialogState(() => titipQtyMap[idx] = reqMax),
@@ -1344,7 +1344,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text("Batal", style: TextStyle(color: AppColors.textGrey)),
+                child: Text("Batal", style: TextStyle(color: AppColors.textGrey)),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -1433,7 +1433,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
           children: [
             const Icon(Icons.check_circle_outline, color: AppColors.statusGreen, size: 22),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1525,7 +1525,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text(pName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)),
+                        child: Text(pName, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)),
                       ),
                       Text(
                         remReq > 0.001 ? "Sisa Gudang: ${_formatQtyClean(remReq)} $unit" : "Selesai",
@@ -1550,7 +1550,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                   const SizedBox(height: 3),
                   Text(
                     "Sudah keluar gudang: ${_formatQtyClean(delReq)} / ${_formatQtyClean(reqQty)} $unit",
-                    style: const TextStyle(fontSize: 11, color: AppColors.textGrey),
+                    style: TextStyle(fontSize: 11, color: AppColors.textGrey),
                   ),
                 ],
               ),
@@ -1625,7 +1625,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(timeLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryNavy)),
-                        Text("Oleh: $cashier", style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
+                        Text("Oleh: $cashier", style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -1633,12 +1633,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                       double q = (li['delivered_req_qty'] as num?)?.toDouble() ?? 0.0;
                       String u = (li['unit_type'] ?? '').toString();
                       String pn = (li['product_name'] ?? '').toString().replaceAll(RegExp(r'Kelas \d+\s?'), '').replaceAll('()', '').trim();
-                      return Text("• $pn: ${_formatQtyClean(q)} $u", style: const TextStyle(fontSize: 11, color: AppColors.textDark, fontWeight: FontWeight.w600));
+                      return Text("• $pn: ${_formatQtyClean(q)} $u", style: TextStyle(fontSize: 11, color: AppColors.textDark, fontWeight: FontWeight.w600));
                     }),
                     if (note.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
-                        child: Text("Catatan: $note", style: const TextStyle(fontSize: 11, color: AppColors.textGrey, fontStyle: FontStyle.italic)),
+                        child: Text("Catatan: $note", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontStyle: FontStyle.italic)),
                       ),
                   ],
                 ),
@@ -1924,7 +1924,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                     padding: const EdgeInsets.fromLTRB(18, 12, 12, 8),
                     child: Row(
                       children: [
-                        const GlassIconBadge(
+                        GlassIconBadge(
                           icon: Icons.sell_outlined,
                           iconColor: AppColors.menuTealIcon,
                           bgColor: AppColors.menuTealBg,
@@ -1933,7 +1933,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                           radius: 12,
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -1957,7 +1957,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
                             color: AppColors.textGrey,
                           ),
@@ -3314,7 +3314,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
 
                     if (!widget.isNewTransaction &&
                         (_payments.isNotEmpty || !isLunas)) ...[
-                      const Align(
+                      Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
                           "Riwayat Pembayaran (Cicilan)",
@@ -3347,14 +3347,14 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                                   ),
                                   title: Text(
                                     _formatRp(p['amount_paid']),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: AppColors.textDark,
                                     ),
                                   ),
                                   subtitle: Text(
                                     "${DateFormat('dd MMM yyyy HH:mm').format(DateTime.parse(p['payment_date']))}\nCatatan: ${p['note'] ?? '-'}",
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.textGrey,
                                       fontSize: 12,
                                     ),

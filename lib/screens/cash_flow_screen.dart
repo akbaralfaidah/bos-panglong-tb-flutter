@@ -119,7 +119,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: AppColors.primaryNavy,
               onPrimary: Colors.white,
               onSurface: AppColors.textDark,
@@ -415,7 +415,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
                                           ),
                                         ),
                                         const SizedBox(width: 7),
-                                        const Text(
+                                        Text(
                                           "Pemasukan",
                                           style: TextStyle(
                                             color: AppColors.textGrey,
@@ -483,7 +483,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
                                           ),
                                         ),
                                         const SizedBox(width: 7),
-                                        const Text(
+                                        Text(
                                           "Pengeluaran",
                                           style: TextStyle(
                                             color: AppColors.textGrey,
@@ -529,7 +529,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
                     color: AppColors.primaryNavy,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
+                      children: [
                         SizedBox(height: 120),
                         Center(
                           child: Text(
@@ -646,7 +646,7 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
                                             const SizedBox(height: 3),
                                             Text(
                                               item.subtitle,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 11,
                                                 color: AppColors.textDark,
                                               ),
@@ -671,11 +671,11 @@ class _CashFlowScreenState extends State<CashFlowScreen> {
                                                   ),
                                                 ),
                                                 const SizedBox(width: 8),
-                                                const Icon(Icons.access_time, size: 12, color: AppColors.textGrey),
+                                                Icon(Icons.access_time, size: 12, color: AppColors.textGrey),
                                                 const SizedBox(width: 4),
                                                 Text(
                                                   "$timeFormatted WIB",
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 10,
                                                     color: AppColors.textGrey,
                                                   ),

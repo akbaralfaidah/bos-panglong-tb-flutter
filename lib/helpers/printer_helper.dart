@@ -213,7 +213,7 @@ class PrinterHelper {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           color: AppColors.textGrey,
                           fontWeight: FontWeight.w600,
@@ -303,7 +303,7 @@ class PrinterHelper {
                                 currentlyConnected
                                     ? "Printer Bluetooth aktif • Pilih ukuran sebelum cetak"
                                     : "Pilih ukuran kertas & printer Bluetooth saat cetak",
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
                                   color: AppColors.textGrey,
                                 ),
@@ -315,7 +315,7 @@ class PrinterHelper {
                     ),
                     const SizedBox(height: 16),
 
-                    const Text(
+                    Text(
                       "Ukuran Kertas Thermal",
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
@@ -347,7 +347,7 @@ class PrinterHelper {
                     ),
                     const SizedBox(height: 14),
 
-                    const Text(
+                    Text(
                       "Besar Huruf Nota",
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
@@ -423,7 +423,7 @@ class PrinterHelper {
                               ),
                             ),
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(
+                              side: BorderSide(
                                 color: AppColors.menuBlueBorder,
                                 width: 1.4,
                               ),

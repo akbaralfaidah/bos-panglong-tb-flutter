@@ -63,7 +63,7 @@ class _OperationalManagementScreenState extends State<OperationalManagementScree
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
+            colorScheme: ColorScheme.light(
               primary: AppColors.primaryNavy,
               onPrimary: Colors.white,
               onSurface: AppColors.textDark,
@@ -133,7 +133,7 @@ class _OperationalManagementScreenState extends State<OperationalManagementScree
                   decoration: InputDecoration(labelText: "Nominal Keluar", prefixText: "Rp ", border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)))
                 ),
                 const SizedBox(height: 15),
-                const Text("Tanggal Pengeluaran:", style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
+                Text("Tanggal Pengeluaran:", style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 5),
                 InkWell(
                   onTap: () async {
@@ -177,7 +177,7 @@ class _OperationalManagementScreenState extends State<OperationalManagementScree
               ],
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("BATAL", style: TextStyle(color: AppColors.textGrey))),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text("BATAL", style: TextStyle(color: AppColors.textGrey))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusRed, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
                 onPressed: () {
@@ -321,7 +321,7 @@ class _OperationalManagementScreenState extends State<OperationalManagementScree
   Widget _buildSummaryItem(String title, int value, Color valColor) {
     return Column(
       children: [
-        Text(title, style: const TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+        Text(title, style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
         const SizedBox(height: 5),
         Text(_formatRp(value), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: valColor)),
       ],
@@ -329,7 +329,7 @@ class _OperationalManagementScreenState extends State<OperationalManagementScree
   }
 
   Widget _buildList(List<Map<String, dynamic>> list, bool isPemasukan) {
-    if (list.isEmpty) return const Center(child: Text("Tidak ada data", style: TextStyle(color: AppColors.textGrey)));
+    if (list.isEmpty) return Center(child: Text("Tidak ada data", style: TextStyle(color: AppColors.textGrey)));
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       itemCount: list.length,
@@ -387,7 +387,7 @@ class _OperationalManagementScreenState extends State<OperationalManagementScree
                       const SizedBox(width: 4),
                       Text(cashierName, style: const TextStyle(fontSize: 11, color: AppColors.primaryNavy, fontWeight: FontWeight.bold)),
                       const SizedBox(width: 8),
-                      Text("•  $timeStr WIB", style: const TextStyle(fontSize: 11, color: AppColors.textGrey)),
+                      Text("•  $timeStr WIB", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
                     ],
                   ),
                 ),
@@ -397,7 +397,7 @@ class _OperationalManagementScreenState extends State<OperationalManagementScree
                     Text(isPemasukan ? "+ ${_formatRp(amount)}" : "- ${_formatRp(amount)}", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: isPemasukan ? AppColors.statusGreen : AppColors.statusRed)),
                     if (!isPemasukan) ...[
                       const SizedBox(width: 10),
-                      GestureDetector(onTap: () => _deletePengeluaran(item['id']), child: const Icon(Icons.delete, color: AppColors.textGrey, size: 20))
+                      GestureDetector(onTap: () => _deletePengeluaran(item['id']), child: Icon(Icons.delete, color: AppColors.textGrey, size: 20))
                     ]
                   ],
                 ),

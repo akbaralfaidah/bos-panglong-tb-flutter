@@ -80,7 +80,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                const GlassIconBadge(
+                GlassIconBadge(
                   icon: LucideIcons.package,
                   iconColor: AppColors.menuRoseIcon,
                   bgColor: AppColors.menuRoseBg,

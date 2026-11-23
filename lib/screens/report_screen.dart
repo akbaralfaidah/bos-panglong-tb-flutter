@@ -263,7 +263,7 @@ class _ReportScreenState extends State<ReportScreen>
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 16,
                   color: AppColors.textDark,
@@ -278,6 +278,8 @@ class _ReportScreenState extends State<ReportScreen>
               ),
               child: DropdownButton<String>(
                 value: _chartPeriod,
+                borderRadius: BorderRadius.circular(18),
+                dropdownColor: Theme.of(context).cardColor,
                 style: const TextStyle(
                   fontSize: 11,
                   color: AppColors.primaryNavy,
@@ -307,7 +309,7 @@ class _ReportScreenState extends State<ReportScreen>
           padding: const EdgeInsets.fromLTRB(10, 20, 15, 10),
           decoration: AppColors.liquidGlassCard(radius: 20),
           child: dataMap.isEmpty
-              ? const Center(child: Text("Belum ada data grafik", style: TextStyle(color: AppColors.textGrey)))
+              ? Center(child: Text("Belum ada data grafik", style: TextStyle(color: AppColors.textGrey)))
               : BarChart(
                   BarChartData(
                     alignment: BarChartAlignment.spaceAround,
@@ -360,7 +362,7 @@ class _ReportScreenState extends State<ReportScreen>
                               child: Text(
                                 display,
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
                                   color: AppColors.textGrey,
@@ -436,7 +438,7 @@ class _ReportScreenState extends State<ReportScreen>
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: AppColors.liquidGlassCard(radius: 20),
-        child: const Center(
+        child: Center(
           child: Text(
             "Belum ada data untuk grafik",
             style: TextStyle(color: AppColors.textGrey),
@@ -454,7 +456,7 @@ class _ReportScreenState extends State<ReportScreen>
       decoration: AppColors.liquidGlassCard(radius: 20),
       child: Column(
         children: [
-          const Text(
+          Text(
             "VISUALISASI ALOKASI OMSET",
             style: TextStyle(
               fontWeight: FontWeight.w800,
@@ -522,7 +524,7 @@ class _ReportScreenState extends State<ReportScreen>
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       "TOTAL OMSET",
                       style: TextStyle(
                         fontSize: 9,
@@ -578,7 +580,7 @@ class _ReportScreenState extends State<ReportScreen>
             const SizedBox(width: 6),
             Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textDark,
@@ -590,7 +592,7 @@ class _ReportScreenState extends State<ReportScreen>
           const SizedBox(height: 2),
           Text(
             amount,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
               color: AppColors.textGrey,
@@ -723,7 +725,7 @@ class _ReportScreenState extends State<ReportScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 "Top 5 Produk Terlaris",
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
@@ -814,7 +816,7 @@ class _ReportScreenState extends State<ReportScreen>
             padding: const EdgeInsets.all(16),
             decoration: AppColors.liquidGlassCard(radius: 20),
             child: _topProducts.isEmpty
-                ? const Center(
+                ? Center(
                     child: Padding(
                       padding: EdgeInsets.all(20),
                       child: Text("Belum ada penjualan di periode ini.", style: TextStyle(color: AppColors.textGrey)),
@@ -874,7 +876,7 @@ class _ReportScreenState extends State<ReportScreen>
                                     children: [
                                       Text(
                                         cleanName,
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textDark),
+                                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textDark),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -941,12 +943,12 @@ class _ReportScreenState extends State<ReportScreen>
                             Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text('TOTAL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textGrey)),
+                                Text('TOTAL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textGrey)),
                                 Text(
                                   '${_topProducts.fold<int>(0, (sum, e) => sum + (e['qty'] as num).toInt())}',
                                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.primaryNavy),
                                 ),
-                                const Text('Terjual', style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
+                                Text('Terjual', style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
                               ],
                             ),
                           ],
@@ -1115,7 +1117,7 @@ class _ReportScreenState extends State<ReportScreen>
                       padding: const EdgeInsets.all(22),
                       child: Column(
                         children: [
-                          const Text(
+                          Text(
                             "ESTIMASI PROFIT BERSIH",
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
@@ -1243,7 +1245,7 @@ class _ReportScreenState extends State<ReportScreen>
           FittedBox(
             child: Text(
               _formatRp(val),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textDark,

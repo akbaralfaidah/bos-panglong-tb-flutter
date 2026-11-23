@@ -19,6 +19,7 @@ import '../data/datasources/firebase/core_firebase_datasource.dart';
 import '../helpers/app_notification.dart';
 import '../helpers/owner_realtime_notifier.dart';
 import '../helpers/printer_helper.dart';
+import '../helpers/theme_controller.dart';
 import '../helpers/thermal_receipt_encoder.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -205,7 +206,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Batal",
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -317,7 +318,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogCtx),
-                  child: const Text(
+                  child: Text(
                     "Batal",
                     style: TextStyle(color: AppColors.textGrey),
                   ),
@@ -392,7 +393,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         ),
         content: Text(
           message,
-          style: const TextStyle(color: AppColors.textDark),
+          style: TextStyle(color: AppColors.textDark),
         ),
         actions: [
           ElevatedButton(
@@ -417,23 +418,23 @@ class _SettingsScreenState extends State<SettingsScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.pureWhite,
-        title: const Text(
-          "Keluar Sesi?",
+        backgroundColor: AppColors.cardSurface,
+        title: Text(
+          "Logout Akun?",
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: AppColors.primaryNavy,
+            color: AppColors.primaryInk,
           ),
         ),
-        content: const Text(
-          "Anda akan diarahkan ke halaman login. Akses database saat ini akan diputus sementara.",
+        content: Text(
+          "Akun Google / Karyawan akan keluar dari perangkat ini dan Anda akan diarahkan ke halaman masuk akun.",
           style: TextStyle(color: AppColors.textDark),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "Batal",
               style: TextStyle(color: AppColors.textGrey),
             ),
@@ -442,14 +443,13 @@ class _SettingsScreenState extends State<SettingsScreen>
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.statusRed,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(10),
               ),
             ),
             onPressed: () async {
               final bool wasStandaloneEmp =
                   SessionManager().isStandaloneEmployee;
 
-              // 🔥 SUNTIK ID TOKO & PIN SESAAT SEBELUM LOGOUT 🔥
               SharedPreferences prefs = await SharedPreferences.getInstance();
               String savedPin = _ownerPin;
               String? savedStoreId =
@@ -459,20 +459,22 @@ class _SettingsScreenState extends State<SettingsScreen>
                 await OwnerRealtimeNotifier().stopListening(
                   clearNotifications: true,
                 );
-                await GoogleSignIn().signOut();
-                await FirebaseAuth.instance.signOut();
+                try {
+                  await GoogleSignIn().signOut();
+                } catch (_) {}
+                try {
+                  await FirebaseAuth.instance.signOut();
+                } catch (_) {}
               } else if (wasStandaloneEmp) {
-                await FirebaseAuth.instance.signOut();
+                try {
+                  await FirebaseAuth.instance.signOut();
+                } catch (_) {}
               }
 
-              // Perintah ini menghapus memori HP lu
               await SessionManager().logout();
-
-              // Beri jeda sepersekian detik biar penghapusan selesai
               await Future.delayed(const Duration(milliseconds: 200));
 
               if (!wasStandaloneEmp) {
-                // 🔥 SUNTIK BALIK DATA PENTING BIAR GAK AMNESIA 🔥
                 await prefs.setString('saved_owner_pin', savedPin);
                 if (savedStoreId != null) {
                   await prefs.setString('saved_store_id', savedStoreId);
@@ -483,15 +485,13 @@ class _SettingsScreenState extends State<SettingsScreen>
 
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(
-                  builder: (context) => wasStandaloneEmp
-                      ? const AuthScreen()
-                      : const LoginScreen(),
+                  builder: (context) => const AuthScreen(),
                 ),
                 (Route<dynamic> route) => false,
               );
             },
             child: const Text(
-              "YA, KELUAR",
+              "YA, LOGOUT AKUN",
               style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
@@ -562,7 +562,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogCtx),
-                  child: const Text(
+                  child: Text(
                     "Batal",
                     style: TextStyle(color: AppColors.textGrey),
                   ),
@@ -634,7 +634,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
+                        Text(
                           "Semua data Produk, Transaksi, Uang Kas, Pengeluaran Bensin, Riwayat Stok, dan Pelanggan akan hangus rata dengan tanah menjadi 0.\n\nKetik kata HAPUS (Huruf Kapital) di bawah ini untuk mengeksekusi:",
                           style: TextStyle(
                             color: AppColors.textDark,
@@ -664,7 +664,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                   : [
                       TextButton(
                         onPressed: () => Navigator.pop(dialogCtx),
-                        child: const Text(
+                        child: Text(
                           "Batal",
                           style: TextStyle(color: AppColors.textGrey),
                         ),
@@ -798,7 +798,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                                   ),
                                   GestureDetector(
                                     onTap: _showEditNameDialog,
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.edit,
                                       size: 18,
                                       color: AppColors.textGrey,
@@ -808,7 +808,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                               ),
                               Text(
                                 userEmail,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   color: AppColors.textGrey,
                                 ),
@@ -876,7 +876,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Center(
+                        Center(
                           child: Text(
                             "Ketuk untuk ganti logo",
                             style: TextStyle(
@@ -948,7 +948,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             GlassIconBadge(
                               icon: Icons.print_rounded,
@@ -1055,7 +1055,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                         const SizedBox(height: 16),
                         const Divider(height: 1),
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           "Besar-Kecil Huruf Nota",
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
@@ -1184,7 +1184,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                                   radius: 12,
                                 ),
                                 const SizedBox(width: 12),
-                                const Expanded(
+                                Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -1395,27 +1395,138 @@ class _SettingsScreenState extends State<SettingsScreen>
                     ),
                   ],
 
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 28),
 
-                  // MENU GANTI AKUN
-                  _buildMenuCard(
-                    title: "Ganti Akun Akses",
-                    subtitle: "Beralih ke akun Google cabang lain",
-                    icon: Icons.switch_account,
-                    iconColor: AppColors.menuIndigoIcon,
-                    bgColor: AppColors.menuIndigoBg,
-                    onTap: _logout,
+                  // MODE TAMPILAN (OTOMATIS SISTEM / TERANG / GELAP)
+                  ValueListenableBuilder<ThemeMode>(
+                    valueListenable: ThemeController().modeNotifier,
+                    builder: (context, currentMode, _) {
+                      Widget buildPill(
+                        ThemeMode mode,
+                        String label,
+                        IconData icon,
+                      ) {
+                        final bool active = currentMode == mode;
+                        return Expanded(
+                          child: InkWell(
+                            onTap: () => ThemeController().setThemeMode(mode),
+                            borderRadius: BorderRadius.circular(12),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? AppColors.menuBlueIcon
+                                    : AppColors.surfaceGrey,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    icon,
+                                    size: 18,
+                                    color: active
+                                        ? Colors.white
+                                        : AppColors.textGrey,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: active
+                                          ? Colors.white
+                                          : AppColors.textGrey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+
+                      return Container(
+                        padding: const EdgeInsets.all(15),
+                        decoration: AppColors.liquidGlassCard(radius: 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                GlassIconBadge(
+                                  icon: ThemeController.iconFor(currentMode),
+                                  iconColor: AppColors.menuBlueIcon,
+                                  bgColor: AppColors.menuBlueBg,
+                                  size: 38,
+                                  iconSize: 19,
+                                  radius: 11,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        "Mode Tampilan",
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14.5,
+                                          color: AppColors.textDark,
+                                        ),
+                                      ),
+                                      Text(
+                                        "Otomatis mengikuti tema HP atau atur manual",
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: AppColors.textGrey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                buildPill(
+                                  ThemeMode.system,
+                                  "Sistem",
+                                  Icons.brightness_auto_rounded,
+                                ),
+                                const SizedBox(width: 8),
+                                buildPill(
+                                  ThemeMode.light,
+                                  "Terang",
+                                  Icons.light_mode_rounded,
+                                ),
+                                const SizedBox(width: 8),
+                                buildPill(
+                                  ThemeMode.dark,
+                                  "Gelap",
+                                  Icons.dark_mode_rounded,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
 
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 20),
 
-                  // TOMBOL KELUAR AKUN
+                  // TOMBOL LOGOUT AKUN (MENGGANTIKAN TOMBOL KELUAR APLIKASI)
                   SizedBox(
                     width: double.infinity,
                     height: 55,
                     child: OutlinedButton.icon(
                       icon: const Icon(
-                        Icons.logout,
+                        Icons.logout_rounded,
                         color: AppColors.statusRed,
                       ),
                       style: OutlinedButton.styleFrom(
@@ -1429,11 +1540,11 @@ class _SettingsScreenState extends State<SettingsScreen>
                       ),
                       onPressed: _logout,
                       label: const Text(
-                        "KELUAR DARI APLIKASI",
+                        "LOGOUT AKUN",
                         style: TextStyle(
                           color: AppColors.statusRed,
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontSize: 15.5,
                         ),
                       ),
                     ),
@@ -1459,14 +1570,14 @@ class _SettingsScreenState extends State<SettingsScreen>
       keyboardType: isPhone ? TextInputType.phone : TextInputType.text,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: AppColors.textGrey, fontSize: 13),
+        labelStyle: TextStyle(color: AppColors.textGrey, fontSize: 13),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: AppColors.borderLight),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderSide: BorderSide(color: AppColors.borderLight),
         ),
         focusedBorder: const OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(14)),
@@ -1474,7 +1585,9 @@ class _SettingsScreenState extends State<SettingsScreen>
         ),
         prefixIcon: Icon(icon, color: AppColors.textGrey),
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.85),
+        fillColor: AppColors.isDark
+            ? AppColors.surfaceGrey
+            : Colors.white.withValues(alpha: 0.85),
       ),
     );
   }
@@ -1514,7 +1627,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         ),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+          style: TextStyle(fontSize: 12, color: AppColors.textGrey),
         ),
         trailing: Icon(
           Icons.arrow_forward_ios,

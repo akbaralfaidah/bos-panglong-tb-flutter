@@ -381,7 +381,7 @@ class EmployeeDashboardView extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -609,7 +609,7 @@ class EmployeeDashboardView extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [cardTint, Colors.white],
+            colors: [cardTint, AppColors.cardSurface],
           ),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: borderColor, width: 1.2),
@@ -643,7 +643,7 @@ class EmployeeDashboardView extends StatelessWidget {
                 children: [
                   Text(
                     '$count',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
                       color: AppColors.textDark,
@@ -651,7 +651,7 @@ class EmployeeDashboardView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Text(
+                  Text(
                     'Nota',
                     style: TextStyle(
                       fontSize: 11,
@@ -669,7 +669,7 @@ class EmployeeDashboardView extends StatelessWidget {
               child: Text(
                 title,
                 maxLines: 1,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textGrey,
@@ -828,7 +828,7 @@ class EmployeeDashboardView extends StatelessWidget {
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
                       color: AppColors.textDark,
@@ -839,7 +839,7 @@ class EmployeeDashboardView extends StatelessWidget {
                     item.subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       color: AppColors.textGrey,
                     ),
@@ -888,7 +888,7 @@ class EmployeeDashboardView extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 16,
             color: AppColors.textDark,

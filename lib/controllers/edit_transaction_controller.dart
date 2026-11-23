@@ -97,6 +97,7 @@ class EditTransactionController {
       'payment_method': paymentMethod, 
       'payment_status': paymentStatus, 
       'delivery_status': deliveryStatus,
+      'transaction_date': transactionDate,
       'items': embeddedNewItems,
       'cashier_name': currentCashier,
     };

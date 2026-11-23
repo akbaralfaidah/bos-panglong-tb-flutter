@@ -422,14 +422,14 @@ class _NewProductReceiptScreenState extends State<NewProductReceiptScreen>
             ),
           ],
         ),
-        content: const Text(
+        content: Text(
           "PERINGATAN KERAS:\nTindakan ini akan membatalkan registrasi stok awal dan MENGURANGI KEMBALI stok di gudang.\n\nSistem akan MENOLAK tindakan ini jika stok barang di gudang saat ini lebih sedikit dari jumlah yang mau di-void.\n\nYakin ingin membatalkan?",
           style: TextStyle(color: AppColors.textDark, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "TIDAK",
               style: TextStyle(
                 color: AppColors.textGrey,

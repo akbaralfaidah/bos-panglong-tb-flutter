@@ -161,9 +161,9 @@ class _CapitalManagementScreenState extends State<CapitalManagementScreen> {
                   backgroundColor: AppColors.pureWhite,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   title: const Text("Reset Semua Modal Cair?", style: TextStyle(color: AppColors.primaryNavy, fontWeight: FontWeight.bold)),
-                  content: const Text("Tindakan ini akan mengembalikan semua dana cair ke Rp 0. Gunakan ini untuk membersihkan data error / minus yang nyangkut di database.", style: TextStyle(color: AppColors.textDark, height: 1.4)),
+                  content: Text("Tindakan ini akan mengembalikan semua dana cair ke Rp 0. Gunakan ini untuk membersihkan data error / minus yang nyangkut di database.", style: TextStyle(color: AppColors.textDark, height: 1.4)),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Batal", style: TextStyle(color: AppColors.textGrey))),
+                    TextButton(onPressed: () => Navigator.pop(ctx), child: Text("Batal", style: TextStyle(color: AppColors.textGrey))),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusRed, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                       onPressed: () {
@@ -267,7 +267,7 @@ class _CapitalManagementScreenState extends State<CapitalManagementScreen> {
               isLoading: _isLoading,
               message: "Menghitung perputaran modal...",
               child: _displayedData.isEmpty
-                    ? const Center(child: Text("Produk tidak ditemukan.", style: TextStyle(color: AppColors.textGrey)))
+                    ? Center(child: Text("Produk tidak ditemukan.", style: TextStyle(color: AppColors.textGrey)))
                     : Scrollbar(
                         controller: _scrollController,
                         thumbVisibility: true,
@@ -346,9 +346,9 @@ class _CapitalManagementScreenState extends State<CapitalManagementScreen> {
                                             child: Column(
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
-                                                const Text("Modal Tertanam", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+                                                Text("Modal Tertanam", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
                                                 const SizedBox(height: 4),
-                                                Text(_formatRp(modalTertanam), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                                                Text(_formatRp(modalTertanam), style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textDark)),
                                                 const SizedBox(height: 2),
                                                 Text("Sisa Stok: $stockStr $unit", style: const TextStyle(fontSize: 11, color: AppColors.primaryNavy)),
                                               ],
@@ -361,7 +361,7 @@ class _CapitalManagementScreenState extends State<CapitalManagementScreen> {
                                               child: Column(
                                                 crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  const Text("Dana Modal Cair", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+                                                  Text("Dana Modal Cair", style: TextStyle(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.bold)),
                                                   const SizedBox(height: 4),
                                                   Text("$prefixCair${_formatRp(modalCair.abs())}", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: statusColor)),
                                                   const SizedBox(height: 2),

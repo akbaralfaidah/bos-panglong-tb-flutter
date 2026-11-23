@@ -162,7 +162,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Batal", style: TextStyle(color: AppColors.textGrey))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text("Batal", style: TextStyle(color: AppColors.textGrey))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
             onPressed: () async {
@@ -631,7 +631,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Batal", style: TextStyle(color: AppColors.textGrey))),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text("Batal", style: TextStyle(color: AppColors.textGrey))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryNavy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
             onPressed: () {
@@ -1094,7 +1094,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
                     child: Row(
                       children: [
                         const Text("Preview: ", style: TextStyle(color: AppColors.primaryNavy, fontWeight: FontWeight.bold)),
-                        Expanded(child: Text("$_previewNamaKayu ${_selectedWoodType==0 && _mainTabController.index==0 ? '[${_tebalController.text}x${_lebarController.text}x${_panjangController.text}]' : ''}", style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark), overflow: TextOverflow.ellipsis)),
+                        Expanded(child: Text("$_previewNamaKayu ${_selectedWoodType==0 && _mainTabController.index==0 ? '[${_tebalController.text}x${_lebarController.text}x${_panjangController.text}]' : ''}", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textDark), overflow: TextOverflow.ellipsis)),
                       ],
                     ),
                   ),
@@ -1102,14 +1102,16 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
                 // 🔥 DROPDOWN KATEGORI BARU YANG ADA FITUR ADD NEW 🔥
                 DropdownButtonFormField<String?>(
                   value: _selectedCategory,
+                  borderRadius: BorderRadius.circular(18),
+                  dropdownColor: Theme.of(context).cardColor,
                   decoration: InputDecoration(
                     labelText: "Kategori Barang", 
                     filled: true, 
-                    fillColor: (_mainTabController.index == 0 && _selectedWoodType != 0) ? AppColors.backgroundWhite : AppColors.pureWhite, 
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: AppColors.primaryNavy, width: 2)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14)
+                    fillColor: (_mainTabController.index == 0 && _selectedWoodType != 0) ? AppColors.backgroundWhite : Theme.of(context).cardColor, 
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.borderLight)),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.borderLight)),
+                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.primaryNavy, width: 2)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14)
                   ),
                   items: [
                     ...currentCatList.map((e) => DropdownMenuItem(value: e, child: Text(e))),
@@ -1178,7 +1180,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
                     const Divider(),
                     DropdownButtonFormField<String>(
                       value: _selectedWoodClass,
-                      decoration: InputDecoration(labelText: "Kelas Kayu", border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)), contentPadding: const EdgeInsets.symmetric(horizontal: 12)),
+                      borderRadius: BorderRadius.circular(18),
+                      dropdownColor: Theme.of(context).cardColor,
+                      decoration: InputDecoration(labelText: "Kelas Kayu", border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.borderLight)), contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
                       items: _listWoodClass.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
                       onChanged: (val) { setState(() { _selectedWoodClass = val!; _generateName(); }); },
                     ),
@@ -1196,9 +1200,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
                     ]
                   ] else if (_selectedWoodType == 1) ...[
                     const Divider(), 
-                    const Text("Pilih Ukuran Reng:", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey)), 
+                    Text("Pilih Ukuran Reng:", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey)), 
                     const SizedBox(height: 5),
-                    DropdownButtonFormField<String>(value: _selectedUkuranReng, decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)), contentPadding: const EdgeInsets.symmetric(horizontal: 12)), items: _listUkuranReng.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (val) { if(val != null) _updateRengLogic(val); }),
+                    DropdownButtonFormField<String>(value: _selectedUkuranReng, borderRadius: BorderRadius.circular(18), dropdownColor: Theme.of(context).cardColor, decoration: InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.borderLight)), contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)), items: _listUkuranReng.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (val) { if(val != null) _updateRengLogic(val); }),
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12), 
@@ -1218,13 +1222,16 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Satuan Eceran:", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey, fontSize: 12)), 
+                        Text("Satuan Eceran:", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey, fontSize: 12)), 
                         const SizedBox(height: 5),
                         DropdownButtonFormField<String?>(
                           value: _selectedBangunanUnit, 
+                          borderRadius: BorderRadius.circular(18),
+                          dropdownColor: Theme.of(context).cardColor,
                           decoration: InputDecoration(
-                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)), 
-                             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)), 
+                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.borderLight)),
+                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                              hintText: "Pilih Eceran"
                           ), 
                           items: [
@@ -1248,13 +1255,16 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text("Satuan Grosir:", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey, fontSize: 12)), 
+                        Text("Satuan Grosir:", style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textGrey, fontSize: 12)), 
                         const SizedBox(height: 5),
                         DropdownButtonFormField<String?>(
                           value: _selectedBangunanGrosirUnit, 
+                          borderRadius: BorderRadius.circular(18),
+                          dropdownColor: Theme.of(context).cardColor,
                           decoration: InputDecoration(
-                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)), 
-                             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)), 
+                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.borderLight)),
+                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                              hintText: "Pilih Grosir"
                           ), 
                           items: [
@@ -1501,8 +1511,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
                                Row(
                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                  children: [
-                                   const Text("Total Profit Saat Ini:", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
-                                   Text(_formatMoney(_currentProfitBersih.toInt()), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                                   Text("Total Profit Saat Ini:", style: TextStyle(fontSize: 11, color: AppColors.textGrey)),
+                                   Text(_formatMoney(_currentProfitBersih.toInt()), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textDark)),
                                  ],
                                ),
                                const SizedBox(height: 4),

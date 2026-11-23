@@ -487,7 +487,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                   ),
                 ),
                 const SizedBox(height: 5),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20),
                   child: Text("Pilih mode penghapusan stok. Harga modal & jual tidak akan berubah.",
                       style: TextStyle(color: AppColors.textGrey, fontSize: 13)),
@@ -562,7 +562,7 @@ class _ProductListScreenState extends State<ProductListScreen>
 
             Widget buildProductList(List<Product> products) {
               if (products.isEmpty) {
-                return const Center(child: Text("Tidak ada produk", style: TextStyle(color: AppColors.textGrey)));
+                return Center(child: Text("Tidak ada produk", style: TextStyle(color: AppColors.textGrey)));
               }
               return ListView.builder(
                 itemCount: products.length,
@@ -619,7 +619,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                         ),
                       ),
                       // Tabs
-                      const TabBar(
+                      TabBar(
                         labelColor: AppColors.primaryNavy,
                         unselectedLabelColor: AppColors.textGrey,
                         indicatorColor: AppColors.secondaryNavy,
@@ -703,12 +703,12 @@ class _ProductListScreenState extends State<ProductListScreen>
           "• ${withStock.length} produk memiliki stok\n"
           "• ${targets.length - withStock.length} produk stoknya sudah 0\n\n"
           "Harga modal & jual TIDAK akan berubah.\nAksi ini tidak dapat dibatalkan!",
-          style: const TextStyle(color: AppColors.textDark, fontSize: 14),
+          style: TextStyle(color: AppColors.textDark, fontSize: 14),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text("Batal", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
+            child: Text("Batal", style: TextStyle(color: AppColors.textGrey, fontWeight: FontWeight.bold)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.statusRed, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
@@ -828,7 +828,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text("Pemesan Barang Titipan", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primaryNavy)),
-                  Text(displayName, style: const TextStyle(fontSize: 12, color: AppColors.textGrey), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(displayName, style: TextStyle(fontSize: 12, color: AppColors.textGrey), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
@@ -839,7 +839,7 @@ class _ProductListScreenState extends State<ProductListScreen>
           child: matchingOrders.isEmpty
               ? Text(
                   "Total titipan tercatat: ${p.reservedStockDisplay} $unitShort.\nDetail nota tidak ditemukan (mungkin sudah diselesaikan atau masih sinkronisasi).",
-                  style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
+                  style: TextStyle(fontSize: 13, color: AppColors.textGrey),
                 )
               : ListView.separated(
                   shrinkWrap: true,
@@ -855,7 +855,7 @@ class _ProductListScreenState extends State<ProductListScreen>
 
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const CircleAvatar(
+                      leading: CircleAvatar(
                         backgroundColor: AppColors.menuAmberBg,
                         child: Icon(Icons.person, color: AppColors.menuAmberIcon),
                       ),
@@ -865,7 +865,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                       ),
                       subtitle: Text(
                         "INV-${t['id']}\n$dFormatted",
-                        style: const TextStyle(fontSize: 11, color: AppColors.textGrey),
+                        style: TextStyle(fontSize: 11, color: AppColors.textGrey),
                       ),
                       trailing: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -970,11 +970,11 @@ class _ProductListScreenState extends State<ProductListScreen>
                 controller: _searchController,
                 autofocus: true,
                 cursorColor: AppColors.menuTealIcon,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textDark,
                   fontWeight: FontWeight.bold,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: "Cari Produk...",
                   hintStyle: TextStyle(color: AppColors.textGrey),
                   border: InputBorder.none,
@@ -985,7 +985,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                   _applyFilters();
                 }),
               )
-            : const Text(
+            : Text(
                 "Gudang Stok",
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
@@ -1159,6 +1159,8 @@ class _ProductListScreenState extends State<ProductListScreen>
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
+                      borderRadius: BorderRadius.circular(18),
+                      dropdownColor: Theme.of(context).cardColor,
                       icon: const Icon(
                         LucideIcons.chevronDown,
                         size: 16,
@@ -1171,7 +1173,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                       ),
                       decoration: InputDecoration(
                         labelText: "Kategori",
-                        labelStyle: const TextStyle(
+                        labelStyle: TextStyle(
                           color: AppColors.textGrey,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -1186,27 +1188,27 @@ class _ProductListScreenState extends State<ProductListScreen>
                           minHeight: 0,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF2F6FF),
+                        fillColor: AppColors.menuBlueBg,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 9,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD8E4F8),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.menuBlueBorder,
                             width: 1.2,
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD8E4F8),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.menuBlueBorder,
                             width: 1.2,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
                             color: AppColors.secondaryNavy,
                             width: 1.4,
@@ -1245,6 +1247,8 @@ class _ProductListScreenState extends State<ProductListScreen>
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       isExpanded: true,
+                      borderRadius: BorderRadius.circular(18),
+                      dropdownColor: Theme.of(context).cardColor,
                       icon: const Icon(
                         LucideIcons.chevronDown,
                         size: 16,
@@ -1257,7 +1261,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                       ),
                       decoration: InputDecoration(
                         labelText: "Urutkan",
-                        labelStyle: const TextStyle(
+                        labelStyle: TextStyle(
                           color: AppColors.textGrey,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -1272,27 +1276,27 @@ class _ProductListScreenState extends State<ProductListScreen>
                           minHeight: 0,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF2F6FF),
+                        fillColor: AppColors.menuBlueBg,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 9,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD8E4F8),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.menuBlueBorder,
                             width: 1.2,
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(
-                            color: Color(0xFFD8E4F8),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: AppColors.menuBlueBorder,
                             width: 1.2,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           borderSide: const BorderSide(
                             color: AppColors.secondaryNavy,
                             width: 1.4,
@@ -1352,7 +1356,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         "Total Harga Beli:",
                         style: TextStyle(
                           fontSize: 12,
@@ -1452,7 +1456,7 @@ class _ProductListScreenState extends State<ProductListScreen>
     bool isTabKayu,
   ) {
     if (products.isEmpty)
-      return const Center(
+      return Center(
         child: Text(
           "Gudang Kosong / Tidak Ada di Kategori Ini",
           style: TextStyle(color: AppColors.textGrey),
@@ -1831,7 +1835,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                   ),
                   const SizedBox(width: 6),
                 ],
-                const Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textGrey),
+                Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textGrey),
               ],
             ),
           ),
@@ -2089,7 +2093,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                       const SizedBox(width: 8),
                     ],
                     if (p.source.isNotEmpty) ...[
-                      const Icon(
+                      Icon(
                         LucideIcons.truck,
                         size: 12,
                         color: AppColors.textGrey,
@@ -2098,7 +2102,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                       Expanded(
                         child: Text(
                           p.source,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textGrey,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -2306,7 +2310,7 @@ class _ProductListScreenState extends State<ProductListScreen>
             ),
             style: OutlinedButton.styleFrom(
               backgroundColor: AppColors.menuCyanBg,
-              side: const BorderSide(color: AppColors.menuCyanBorder),
+              side: BorderSide(color: AppColors.menuCyanBorder),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(11),
@@ -2425,7 +2429,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                 const SizedBox(height: 2),
                 Text(
                   displayName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textGrey,
@@ -2522,7 +2526,7 @@ class _ProductListScreenState extends State<ProductListScreen>
             actions: [
               TextButton(
                 onPressed: isSaving ? null : () => Navigator.pop(ctx),
-                child: const Text(
+                child: Text(
                   "Batal",
                   style: TextStyle(color: AppColors.textGrey),
                 ),
@@ -2625,7 +2629,7 @@ class _ProductListScreenState extends State<ProductListScreen>
               alignment: Alignment.centerLeft,
               child: Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textDark,
@@ -2872,7 +2876,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                       const Text("Fisik Depot Saat Ini:", style: TextStyle(color: AppColors.textGrey, fontSize: 13)),
+                       Text("Fisik Depot Saat Ini:", style: TextStyle(color: AppColors.textGrey, fontSize: 13)),
                        Text(p.physicalStockDisplay, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.primaryNavy)),
                     ],
                   ),
@@ -2881,7 +2885,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text("Titipan Pelanggan:", style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
+                        Text("Titipan Pelanggan:", style: TextStyle(color: AppColors.textGrey, fontSize: 12)),
                         Text(p.reservedStockDisplay, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.menuAmberIcon)),
                       ],
                     ),
@@ -2920,8 +2924,8 @@ class _ProductListScreenState extends State<ProductListScreen>
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        const Text("Total Profit Saat Ini:", style: TextStyle(fontSize: 9, color: AppColors.textGrey)),
-                                        Text(_formatRp(currentProfitBersih), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                                        Text("Total Profit Saat Ini:", style: TextStyle(fontSize: 9, color: AppColors.textGrey)),
+                                        Text(_formatRp(currentProfitBersih), style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textDark)),
                                       ],
                                     ),
                                     const SizedBox(height: 3),
@@ -3077,7 +3081,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
                               "Info: 1 ${p.grosirUnit ?? 'Dus'} = ${p.packContent} $inputLabelSatuan",
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textGrey,
                                 fontSize: 11,
                               ),
@@ -3115,7 +3119,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           "HARGA MODAL (Ubah jika supplier naik/turun):",
                           style: TextStyle(
                             fontSize: 10,
@@ -3267,7 +3271,7 @@ class _ProductListScreenState extends State<ProductListScreen>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text(
+                child: Text(
                   "BATAL",
                   style: TextStyle(color: AppColors.textGrey),
                 ),
@@ -3408,12 +3412,12 @@ class _ProductListScreenState extends State<ProductListScreen>
         ),
         content: Text(
           "Produk ${p.name} akan disembunyikan dari daftar, tapi riwayat modal dan laporan akan tetap aman 100%.",
-          style: const TextStyle(color: AppColors.textDark, height: 1.4),
+          style: TextStyle(color: AppColors.textDark, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               "BATAL",
               style: TextStyle(color: AppColors.textGrey),
             ),
