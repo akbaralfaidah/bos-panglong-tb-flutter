@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -10,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/datasources/firebase/core_firebase_datasource.dart';
 import '../data/datasources/firebase/employee_firebase_datasource.dart';
+import '../helpers/biometric_auth_helper.dart';
 import '../helpers/employee_account_helper.dart';
 import '../helpers/session_manager.dart';
 import 'auth_success_transition_screen.dart';
@@ -24,7 +24,7 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   bool _isLoading = false;
   String _storeName = "Bos Depot & TB";
   String? _logoPath;
@@ -32,25 +32,35 @@ class _LoginScreenState extends State<LoginScreen> {
   String _ownerPin = "260679";
 
   final CoreFirebaseDataSource _coreDataSource = CoreFirebaseDataSource();
-  final LocalAuthentication _auth = LocalAuthentication();
-  bool _canCheckBiometrics = false;
+  final BiometricAuthHelper _biometricHelper = BiometricAuthHelper();
+  BiometricCapability _biometricCapability = const BiometricCapability.unknown();
+  bool get _canCheckBiometrics => _biometricCapability.canAttemptAnyAuth;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadStoreIdentity();
     _checkBiometrics();
   }
 
-  Future<void> _checkBiometrics() async {
-    bool canCheck = false;
-    try {
-      canCheck =
-          await _auth.canCheckBiometrics || await _auth.isDeviceSupported();
-    } catch (e) {
-      print("Error ngecek biometrik: $e");
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Refresh otomatis jika user baru mengaktifkan Sidik Jari / izin Face ID di Pengaturan Perangkat
+      _checkBiometrics();
     }
-    if (mounted) setState(() => _canCheckBiometrics = canCheck);
+  }
+
+  Future<void> _checkBiometrics() async {
+    final BiometricCapability cap = await _biometricHelper.inspectCapability();
+    if (mounted) setState(() => _biometricCapability = cap);
   }
 
   Future<void> _loadStoreIdentity() async {
@@ -713,44 +723,59 @@ class _LoginScreenState extends State<LoginScreen> {
     return isSuccess;
   }
 
-// 🔥 FUNGSI SIDIK JARI YANG SUDAH AMAN (VERSI SUPER JADUL / COMPATIBLE) 🔥
+  // 🔥 FUNGSI BIOMETRIK 2-TAHAP (PRIORITAS FACE ID / SIDIK JARI DULU, BARU FALLBACK PIN PERANGKAT) 🔥
   Future<void> _authenticateBiometric() async {
     final prefs = await SharedPreferences.getInstance();
-    
-    // Cek apakah HP ini udah ditautkan ke sidik jari Bos
-    bool isBiometricLinked = prefs.getBool('is_biometric_linked_to_boss') ?? false;
+
+    // Cek apakah perangkat ini sudah ditautkan ke akses Pemilik
+    bool isBiometricLinked =
+        prefs.getBool('is_biometric_linked_to_boss') ?? false;
 
     if (!isBiometricLinked) {
       bool passedChallenge = await _challengePinForBiometric();
-      if (!passedChallenge) return; 
-      
+      if (!passedChallenge) return;
+
       await prefs.setBool('is_biometric_linked_to_boss', true);
       if (mounted) {
-        AppNotification.show(context, message: "Biometrik berhasil dihubungkan ke akun Pemilik!", type: AppNotificationType.success);
+        AppNotification.show(
+          context,
+          message: "Login cepat berhasil dihubungkan ke akun Pemilik!",
+          type: AppNotificationType.success,
+        );
       }
     }
 
-    bool authenticated = false;
+    BiometricAuthOutcome? outcome;
     try {
       setState(() => _isLoading = true);
-      
-      // 🔥 KODINGAN YANG DIUBAH: Hapus semua parameter mewah, sisa yang wajib aja 🔥
-      authenticated = await _auth.authenticate(
-        localizedReason: 'Scan Sidik Jari / Face ID untuk masuk sebagai Pemilik',
-      );
 
+      outcome = await _biometricHelper.authenticate(
+        localizedReason:
+            'Scan Face ID / Sidik Jari untuk masuk sebagai Pemilik',
+      );
     } catch (e) {
-      print("Error Biometrik: $e");
+      debugPrint("Error Biometrik: $e");
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          if (outcome != null) {
+            _biometricCapability = outcome.capability;
+          }
+          _isLoading = false;
+        });
+      }
     }
 
-    if (authenticated) {
-      _processOwnerLogin(methodLabel: 'Verifikasi Sidik Jari Berhasil');
-    } else {
-      if (mounted) {
-        AppNotification.show(context, message: "Autentikasi dibatalkan.", type: AppNotificationType.error);
-      }
+    if (outcome != null && outcome.authenticated) {
+      _processOwnerLogin(methodLabel: outcome.methodLabel);
+    } else if (mounted) {
+      AppNotification.show(
+        context,
+        message: outcome?.errorMessage ?? "Autentikasi dibatalkan.",
+        type: outcome?.wasCanceled == true
+            ? AppNotificationType.warning
+            : AppNotificationType.error,
+      );
     }
   }
 
@@ -1108,8 +1133,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                               width: 1.3,
                                             ),
                                           ),
-                                          child: const Icon(
-                                            LucideIcons.fingerprint,
+                                          child: Icon(
+                                            _biometricCapability.hasFaceOnly
+                                                ? LucideIcons.scanFace
+                                                : (_biometricCapability
+                                                        .hasEnrolledBiometrics
+                                                    ? LucideIcons.fingerprint
+                                                    : LucideIcons.keyRound),
                                             color: AppColors.menuAmberIcon,
                                             size: 28,
                                           ),
@@ -1118,6 +1148,54 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ],
                                   ],
                                 ),
+
+                                if (_biometricCapability.limitationNotice !=
+                                    null) ...[
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.menuBlueBg.withValues(
+                                        alpha: 0.55,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.menuBlueIcon
+                                            .withValues(alpha: 0.22),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Padding(
+                                          padding: EdgeInsets.only(top: 1),
+                                          child: Icon(
+                                            LucideIcons.info,
+                                            size: 14,
+                                            color: AppColors.menuBlueIcon,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 7),
+                                        Expanded(
+                                          child: Text(
+                                            _biometricCapability
+                                                .limitationNotice!,
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                              height: 1.3,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.primaryNavy,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
 
                                 const SizedBox(height: 14),
                                 const Text(

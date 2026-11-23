@@ -92,6 +92,6 @@
 		<string>fetch</string>
 	</array>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Aplikasi membutuhkan akses Face ID untuk login Pemilik Toko..</string>
+	<string>Aplikasi membutuhkan akses Face ID untuk login cepat Pemilik Toko dan Kasir.</string>
 </dict>
 </plist>

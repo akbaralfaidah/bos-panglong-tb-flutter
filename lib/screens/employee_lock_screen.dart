@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:lottie/lottie.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../data/datasources/firebase/core_firebase_datasource.dart';
 import '../data/datasources/firebase/employee_firebase_datasource.dart';
 import '../helpers/app_notification.dart';
+import '../helpers/biometric_auth_helper.dart';
 import '../helpers/employee_account_helper.dart';
 import '../helpers/session_manager.dart';
 import '../theme/app_colors.dart';
@@ -52,11 +52,13 @@ class EmployeeLockScreen extends StatefulWidget {
   State<EmployeeLockScreen> createState() => _EmployeeLockScreenState();
 }
 
-class _EmployeeLockScreenState extends State<EmployeeLockScreen> {
-  final LocalAuthentication _localAuth = LocalAuthentication();
+class _EmployeeLockScreenState extends State<EmployeeLockScreen>
+    with WidgetsBindingObserver {
+  final BiometricAuthHelper _biometricHelper = BiometricAuthHelper();
 
   bool _isAuthenticating = false;
   bool _deviceSupportsLock = true;
+  BiometricCapability _biometricCapability = const BiometricCapability.unknown();
   String _storeName = 'Bos Depot & TB';
   String? _logoPath;
   String? _statusHint;
@@ -70,12 +72,36 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.storeNameOverride != null) {
       _storeName = widget.storeNameOverride!;
     } else {
       _loadStoreIdentity();
     }
     _initDeviceLock();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        widget.deviceSupportedOverride == null) {
+      _refreshBiometricCapability();
+    }
+  }
+
+  Future<void> _refreshBiometricCapability() async {
+    final cap = await _biometricHelper.inspectCapability();
+    if (!mounted) return;
+    setState(() {
+      _biometricCapability = cap;
+      _deviceSupportsLock = cap.canAttemptAnyAuth;
+    });
   }
 
   Future<void> _loadStoreIdentity() async {
@@ -93,19 +119,28 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen> {
 
   Future<void> _initDeviceLock() async {
     bool supported = false;
+    BiometricCapability cap = const BiometricCapability.unknown();
     try {
       if (widget.deviceSupportedOverride != null) {
         supported = await widget.deviceSupportedOverride!();
       } else {
-        supported = await _localAuth.canCheckBiometrics ||
-            await _localAuth.isDeviceSupported();
+        cap = await _biometricHelper.inspectCapability();
+        supported = cap.canAttemptAnyAuth;
       }
     } catch (_) {
       supported = false;
     }
 
     if (!mounted) return;
-    setState(() => _deviceSupportsLock = supported);
+    setState(() {
+      _biometricCapability = cap;
+      _deviceSupportsLock = supported;
+      if (widget.deviceSupportedOverride == null &&
+          cap.limitationNotice != null &&
+          _statusHint == null) {
+        _statusHint = cap.limitationNotice;
+      }
+    });
 
     if (widget.autoPromptBiometric && supported) {
       await Future.delayed(const Duration(milliseconds: 350));
@@ -124,13 +159,24 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen> {
 
     try {
       bool verified = false;
+      String methodLabel = 'Verifikasi Sidik Jari / Kunci Layar Berhasil';
+      String? failureHint;
+
       if (widget.authenticateOverride != null) {
         verified = await widget.authenticateOverride!();
       } else {
-        verified = await _localAuth.authenticate(
+        final outcome = await _biometricHelper.authenticate(
           localizedReason:
-              'Verifikasi Sidik Jari, Face ID, atau Kunci Layar untuk masuk sebagai Kasir',
+              'Verifikasi Face ID, Sidik Jari, atau Kunci Layar untuk masuk sebagai Kasir',
         );
+        verified = outcome.authenticated;
+        if (outcome.methodLabel.isNotEmpty) {
+          methodLabel = outcome.methodLabel;
+        }
+        failureHint = outcome.errorMessage;
+        if (mounted) {
+          _biometricCapability = outcome.capability;
+        }
       }
 
       if (!mounted) return;
@@ -138,14 +184,13 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen> {
         setState(() {
           _isAuthenticating = false;
           _statusHint =
+              failureHint ??
               'Verifikasi dibatalkan. Ketuk tombol di bawah untuk mencoba lagi.';
         });
         return;
       }
 
-      await _completeVerifiedUnlock(
-        methodLabel: 'Verifikasi Sidik Jari / Kunci Layar Berhasil',
-      );
+      await _completeVerifiedUnlock(methodLabel: methodLabel);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -667,15 +712,30 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen> {
                                           size: 22,
                                           color: Colors.white,
                                         )
-                                      : const Icon(
-                                          LucideIcons.fingerprint,
+                                      : Icon(
+                                          _biometricCapability.hasFaceOnly
+                                              ? LucideIcons.scanFace
+                                              : (widget.deviceSupportedOverride !=
+                                                          null ||
+                                                      _biometricCapability
+                                                          .hasEnrolledBiometrics
+                                                  ? LucideIcons.fingerprint
+                                                  : LucideIcons.keyRound),
                                           color: Colors.white,
                                           size: 22,
                                         ),
                                   label: Text(
                                     _isAuthenticating
                                         ? 'Memverifikasi...'
-                                        : 'Buka dengan Sidik Jari / Kunci HP',
+                                        : (_biometricCapability.hasFaceOnly
+                                            ? 'Buka dengan Face ID'
+                                            : (widget.deviceSupportedOverride ==
+                                                        null &&
+                                                    _biometricCapability.kind ==
+                                                        BiometricCapabilityKind
+                                                            .deviceCredentialOnly
+                                                ? 'Buka dengan PIN / Pola Perangkat'
+                                                : 'Buka dengan Sidik Jari / Kunci HP')),
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 14,
