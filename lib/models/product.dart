@@ -82,7 +82,14 @@ class Product {
   final int buyPriceCubic;  
   final int sellPriceUnit;  
   final int sellPriceCubic; 
+  final int sellPricePack;  
   final double packContent;    
+
+  /// Harga jual per ikat efektif (khusus Reng).
+  /// Jika harga custom per ikat diisi (> 0), pakai harga tersebut;
+  /// jika belum diisi (0 / data lama), fallback ke sellPriceUnit * packContent.
+  int get effectiveSellPricePack =>
+      sellPricePack > 0 ? sellPricePack : (sellPriceUnit * packContent).round();
   
   int orderIndex; 
   final String? barcode; 
@@ -104,6 +111,7 @@ class Product {
     this.buyPriceCubic = 0,
     required this.sellPriceUnit,
     this.sellPriceCubic = 0,
+    this.sellPricePack = 0,
     this.packContent = 1.0, 
     this.orderIndex = 0,
     this.barcode, 
@@ -126,6 +134,7 @@ class Product {
     buyPriceCubic: json['buy_price_cubic'] ?? 0,
     sellPriceUnit: json['sell_price_unit'],
     sellPriceCubic: json['sell_price_cubic'] ?? 0,
+    sellPricePack: (json['sell_price_pack'] as num?)?.toInt() ?? 0,
     packContent: (json['pack_content'] ?? 1).toDouble(), 
     orderIndex: json['order_index'] ?? 0,
     barcode: json['barcode'], 
@@ -146,6 +155,7 @@ class Product {
     'buy_price_cubic': buyPriceCubic,
     'sell_price_unit': sellPriceUnit,
     'sell_price_cubic': sellPriceCubic,
+    'sell_price_pack': sellPricePack,
     'pack_content': packContent,
     'order_index': orderIndex,
     'barcode': barcode, 

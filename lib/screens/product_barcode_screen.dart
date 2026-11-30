@@ -105,6 +105,11 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
         unitGrosir = "Btg";
       }
 
+      final int resolvedPriceGrosir =
+          (widget.product.type == 'RENG' && widget.product.packContent > 1)
+              ? widget.product.effectiveSellPricePack
+              : widget.product.sellPriceCubic;
+
       if (Platform.isIOS) {
         if (!mounted) return;
         await printer.printBarcodeIOS(
@@ -112,7 +117,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
           productName: displayName,
           barcodeData: widget.product.barcode!,
           priceEcer: widget.product.sellPriceUnit,
-          priceGrosir: widget.product.sellPriceCubic,
+          priceGrosir: resolvedPriceGrosir,
           unitEcer: unitSatuan,
           unitGrosir: unitGrosir,
           scale: _barcodeScale,
@@ -217,8 +222,12 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
       unitGrosir = "Btg";
     }
 
+    final int resolvedPriceGrosir =
+        (widget.product.type == 'RENG' && widget.product.packContent > 1)
+            ? widget.product.effectiveSellPricePack
+            : widget.product.sellPriceCubic;
     final bool showEcer = widget.product.sellPriceUnit > 0;
-    final bool showGrosir = widget.product.sellPriceCubic > 0;
+    final bool showGrosir = resolvedPriceGrosir > 0;
 
     final BarcodeStickerMetrics metrics =
         ThermalReceiptEncoder.barcodeStickerLayout(
@@ -322,7 +331,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                                       metrics.priceFontSize,
                                     ),
                                     _buildPriceLine(
-                                      "${_formatRp(widget.product.sellPriceCubic)} / $unitGrosir",
+                                      "${_formatRp(resolvedPriceGrosir)} / $unitGrosir",
                                       metrics.priceFontSize,
                                     ),
                                   ],
@@ -334,7 +343,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                                 )
                               else if (showGrosir)
                                 _buildPriceLine(
-                                  "${_formatRp(widget.product.sellPriceCubic)} / $unitGrosir",
+                                  "${_formatRp(resolvedPriceGrosir)} / $unitGrosir",
                                   metrics.priceFontSize,
                                 ),
 

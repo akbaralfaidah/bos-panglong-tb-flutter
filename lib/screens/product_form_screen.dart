@@ -76,6 +76,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
 
   final FocusNode _modalGrosirFocus = FocusNode();
   final FocusNode _jualGrosirFocus = FocusNode();
+  final FocusNode _jualIkatFocus = FocusNode();
   final FocusNode _modalSatuanFocus = FocusNode();
   final FocusNode _jualSatuanFocus = FocusNode();
 
@@ -228,6 +229,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     
     _modalGrosirFocus.dispose();
     _jualGrosirFocus.dispose();
+    _jualIkatFocus.dispose();
     _modalSatuanFocus.dispose();
     _jualSatuanFocus.dispose();
     super.dispose();
@@ -389,11 +391,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     }
   }
 
-  void _updateRengLogic(String ukuran) {
+  void _updateRengLogic(String ukuran, {bool preservePackContent = false}) {
     setState(() {
       _selectedUkuranReng = ukuran;
-      if (ukuran == "2x3") _inputIsiPerDusController.text = "20"; 
-      else if (ukuran == "3x4") _inputIsiPerDusController.text = "10"; 
+      if (!preservePackContent) {
+        if (ukuran == "2x3") _inputIsiPerDusController.text = "20"; 
+        else if (ukuran == "3x4") _inputIsiPerDusController.text = "10"; 
+      }
     });
     _generateName();
     _recalculateRengInfo();
@@ -719,12 +723,17 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
       String? woodClassToSave;
       if (type == 'KAYU') woodClassToSave = _selectedWoodClass;
 
+      final int sellPricePackToSave =
+          type == 'RENG' ? _parseMoney(_jualIkatController.text) : 0;
+
       Product product = Product(
         id: widget.product?.id, name: finalName, type: type, woodClass: woodClassToSave, 
         stock: stockBaru, reservedStock: widget.product?.reservedStock ?? 0.0,
         source: _sourceController.text, dimensions: dim, 
         buyPriceUnit: _parseMoney(_modalSatuanController.text), sellPriceUnit: _parseMoney(_jualSatuanController.text),
-        buyPriceCubic: _parseMoney(_modalGrosirController.text), sellPriceCubic: _parseMoney(_jualGrosirController.text), packContent: packContent,
+        buyPriceCubic: _parseMoney(_modalGrosirController.text), sellPriceCubic: _parseMoney(_jualGrosirController.text),
+        sellPricePack: sellPricePackToSave,
+        packContent: packContent,
         orderIndex: widget.product?.orderIndex ?? 0,
         barcode: _barcodeController.text.isNotEmpty ? _barcodeController.text : null, 
         category: _selectedCategory, 
@@ -954,11 +963,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     _jualSatuanController.text = _formatMoney(p.sellPriceUnit);
     
     _modalIkatController.text = _formatMoney((p.buyPriceUnit * p.packContent).round());
-    _jualIkatController.text = _formatMoney((p.sellPriceUnit * p.packContent).round());
+    _jualIkatController.text = _formatMoney(p.effectiveSellPricePack);
 
     _modalGrosirController.text = _formatMoney(p.buyPriceCubic);
     _jualGrosirController.text = _formatMoney(p.sellPriceCubic);
-    _inputIsiPerDusController.text = p.packContent.toString();
+    _inputIsiPerDusController.text = p.packContent == p.packContent.roundToDouble()
+        ? p.packContent.round().toString()
+        : p.packContent.toString();
 
     _barcodeController.text = p.barcode ?? ''; 
 
@@ -972,7 +983,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     } else if (p.type == 'RENG') {
       _selectedWoodType = 1; 
       _selectedUkuranReng = p.dimensions ?? "2x3"; 
-      _updateRengLogic(_selectedUkuranReng);
+      _updateRengLogic(_selectedUkuranReng, preservePackContent: p.packContent > 0);
     } else if (p.type == 'BULAT') {
       _selectedWoodType = 2; 
     } else {
@@ -1420,7 +1431,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
                     Row(children: [
                       Expanded(child: _moneyField("Modal per Ikat (Auto)", _modalIkatController)), 
                       const SizedBox(width: 15), 
-                      Expanded(child: _moneyField("Jual per Ikat (Auto)", _jualIkatController))
+                      Expanded(child: _moneyField("Jual per Ikat", _jualIkatController, focusNode: _jualIkatFocus))
                     ]),
                     const SizedBox(height: 15),
                     Row(children: [

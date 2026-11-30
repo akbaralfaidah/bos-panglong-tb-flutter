@@ -63,6 +63,7 @@ class ProductFirebaseDataSource {
           'sell_price_unit',
           'buy_price_cubic',
           'sell_price_cubic',
+          'sell_price_pack',
           'order_index',
         ].forEach((key) {
           if (data[key] != null) data[key] = (data[key] as num).toInt();
@@ -156,6 +157,19 @@ class ProductFirebaseDataSource {
           changes.add(
             "Jual(Grosir): ${fmt(old['sell_price_cubic'])} -> ${fmt(p.sellPriceCubic)}",
           );
+        if (p.type == 'RENG') {
+          final int oldPack = (old['sell_price_pack'] as num?)?.toInt() ?? 0;
+          final int oldEffectivePack = oldPack > 0
+              ? oldPack
+              : (((old['sell_price_unit'] as num?)?.toInt() ?? 0) *
+                      ((old['pack_content'] as num?)?.toDouble() ?? 1.0))
+                  .round();
+          if (oldEffectivePack != p.effectiveSellPricePack) {
+            changes.add(
+              "Jual(Ikat): ${fmt(oldEffectivePack)} -> ${fmt(p.effectiveSellPricePack)}",
+            );
+          }
+        }
         if ((old['buy_price_cubic'] ?? 0) != p.buyPriceCubic)
           changes.add(
             "Modal(Grosir): ${fmt(old['buy_price_cubic'])} -> ${fmt(p.buyPriceCubic)}",

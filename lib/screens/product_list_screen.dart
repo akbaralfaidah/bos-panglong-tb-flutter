@@ -2181,7 +2181,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                       const SizedBox(width: 8),
                       _priceInfo(
                         "Jual Ikat",
-                        _formatRp(p.sellPriceUnit * p.packContent),
+                        _formatRp(p.effectiveSellPricePack),
                         AppColors.menuBlueIcon,
                         AppColors.menuBlueBg,
                       ),
@@ -3302,6 +3302,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                     sellPriceUnit: p.sellPriceUnit,
                     buyPriceCubic: newModalKubik,
                     sellPriceCubic: p.sellPriceCubic,
+                    sellPricePack: p.sellPricePack,
                     packContent: p.packContent,
                     barcode: p.barcode,
                     category: p.category,

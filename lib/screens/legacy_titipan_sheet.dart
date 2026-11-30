@@ -60,8 +60,7 @@ class _LegacyTitipanItemEntry {
     if (p.type == 'RENG') {
       if (mode == 0) return p.sellPriceUnit;
       if (mode == 1) {
-        final double pack = p.packContent > 0 ? p.packContent : 1.0;
-        return (p.sellPriceUnit * pack).round();
+        return p.effectiveSellPricePack;
       }
       return p.sellPriceCubic > 0 ? p.sellPriceCubic : p.sellPriceUnit;
     }

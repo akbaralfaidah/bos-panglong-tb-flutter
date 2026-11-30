@@ -1874,10 +1874,11 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                       ? prod.sellPriceCubic
                       : prod.sellPriceUnit;
                 } else if (unitLower.contains('ikat')) {
-                  final double pack = prod.packContent > 0
-                      ? prod.packContent
-                      : 1.0;
-                  suggested = (prod.sellPriceUnit * pack).round();
+                  suggested = prod.type == 'RENG'
+                      ? prod.effectiveSellPricePack
+                      : (prod.sellPriceUnit *
+                              (prod.packContent > 0 ? prod.packContent : 1.0))
+                          .round();
                 } else if (prod.type == 'BANGUNAN' &&
                     (prod.grosirUnit ?? '').trim().isNotEmpty &&
                     unitLower == prod.grosirUnit!.trim().toLowerCase()) {
@@ -2838,7 +2839,11 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen>
                                               ),
                                               const SizedBox(width: 8),
                                               Text(
-                                                _formatRpStr(pRoundedTotal),
+                                                _formatRpStr(
+                                                  pRoundedTotal > 0
+                                                      ? pRoundedTotal
+                                                      : pTotalCubicated,
+                                                ),
                                                 style: const TextStyle(
                                                   color: Colors.black,
                                                   fontSize: 22,

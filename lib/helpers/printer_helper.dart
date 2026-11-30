@@ -758,6 +758,7 @@ class PrinterHelper {
           double rawQty = (item['request_qty'] as num?)?.toDouble() ?? 1.0;
           String qtyStr = rawQty == rawQty.toInt() ? rawQty.toInt().toString() : rawQty.toString();
           String unit = item['unit_type'] ?? "";
+          if (unit.contains('[PAKET_')) unit = unit.split('[PAKET_')[0].trim();
           if (unit.contains('(')) unit = unit.split('(')[0].trim();
           
           int price = item['sell_price'] ?? 0;

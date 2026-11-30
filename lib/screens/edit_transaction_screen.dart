@@ -240,7 +240,7 @@ class _EditTransactionScreenState extends State<EditTransactionScreen> {
     int getSellPrice(int mode) {
       if (p.type == 'RENG') {
         if (mode == 0) return p.sellPriceUnit;
-        if (mode == 1) return (p.sellPriceUnit * p.packContent).round();
+        if (mode == 1) return p.effectiveSellPricePack;
         return p.sellPriceCubic;
       }
       if (p.type == 'KAYU') return mode == 0 ? p.sellPriceUnit : p.sellPriceCubic;

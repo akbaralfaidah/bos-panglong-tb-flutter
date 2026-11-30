@@ -446,7 +446,7 @@ class _CashierScreenState extends State<CashierScreen>
     int getSellPrice(int mode) {
       if (p.type == 'RENG') {
         if (mode == 0) return p.sellPriceUnit;
-        if (mode == 1) return (p.sellPriceUnit * p.packContent).round();
+        if (mode == 1) return p.effectiveSellPricePack;
         return p.sellPriceCubic;
       }
       if (p.type == 'KAYU')
@@ -2330,7 +2330,7 @@ class _CashierScreenState extends State<CashierScreen>
                       const SizedBox(width: 8),
                       _priceInfo(
                         "Jual Ikat",
-                        _formatRp((p.sellPriceUnit * p.packContent).round()),
+                        _formatRp(p.effectiveSellPricePack),
                         AppColors.menuBlueIcon,
                         AppColors.menuBlueBg,
                       ),

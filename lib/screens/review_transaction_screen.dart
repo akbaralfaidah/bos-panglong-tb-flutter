@@ -324,6 +324,583 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
     );
   }
 
+  void _showEditPackageCubicPriceDialog({
+    required String uniqueId,
+    required int currentCubicPrice,
+    required double totalVolCm,
+    required int totalModalPaket,
+  }) {
+    final TextEditingController priceCtrl = TextEditingController(
+      text: NumberFormat('#,###', 'id_ID').format(currentCubicPrice),
+    );
+    final bool isOwner = SessionManager().isOwner;
+    final String volCmStr = NumberFormat('#,###', 'id_ID').format(totalVolCm);
+    final String volM3Str = (totalVolCm / 10000.0)
+        .toStringAsFixed(4)
+        .replaceAll(RegExp(r'0+$'), '')
+        .replaceAll(RegExp(r'\.$'), '');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final int inputCubic =
+              int.tryParse(priceCtrl.text.replaceAll('.', '')) ?? 0;
+          final int pureCubic = ((totalVolCm / 10000.0) * inputCubic).round();
+          final int autoFinal = (pureCubic ~/ 1000) * 1000;
+          final int estProfit = autoFinal - totalModalPaket;
+          final bool isLoss = estProfit < 0;
+
+          return AlertDialog(
+            backgroundColor: AppColors.cardSurface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.menuAmberBg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(LucideIcons.package, size: 18, color: AppColors.menuAmberIcon),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    "Edit Harga/m³ Paket",
+                    style: TextStyle(
+                      color: AppColors.primaryInk,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.menuAmberBg,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      "Total Volume: $volCmStr cm ($volM3Str m³)",
+                      style: const TextStyle(
+                        color: AppColors.menuAmberIcon,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    "Harga Nego per Kubik (m³)",
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: priceCtrl,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      CurrencyInputFormatter(),
+                    ],
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                      color: AppColors.textDark,
+                    ),
+                    decoration: InputDecoration(
+                      prefixText: "Rp ",
+                      suffixText: "/m³",
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                    ),
+                    onChanged: (_) => setDialogState(() {}),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceGrey,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.borderLight),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              "Hitungan Kubik:",
+                              style: TextStyle(fontSize: 12, color: AppColors.textGrey),
+                            ),
+                            Text(
+                              _formatRp(pureCubic),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              "Harga Akhir Paket:",
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.primaryInk,
+                              ),
+                            ),
+                            Text(
+                              _formatRp(autoFinal),
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.primaryInk,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (isOwner) ...[
+                          const Divider(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                isLoss ? "AWAS RUGI:" : "Estimasi Untung:",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: isLoss
+                                      ? AppColors.statusRed
+                                      : AppColors.statusGreen,
+                                ),
+                              ),
+                              Text(
+                                _formatRp(estProfit),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isLoss
+                                      ? AppColors.statusRed
+                                      : AppColors.statusGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(
+                  "Batal",
+                  style: TextStyle(
+                    color: AppColors.textGrey,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryNavy,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () {
+                  final int newCubic =
+                      int.tryParse(priceCtrl.text.replaceAll('.', '')) ?? 0;
+                  if (newCubic <= 0) {
+                    AppNotification.show(
+                      context,
+                      message: "Masukkan harga per m³ yang valid!",
+                      type: AppNotificationType.warning,
+                    );
+                    return;
+                  }
+                  setState(() {
+                    _editableCart = _controller.updatePackageCubicPrice(
+                      _editableCart,
+                      uniqueId,
+                      newCubic,
+                    );
+                    _isManualTotalEdited = false;
+                    _diskon = 0;
+                    _calculateSubtotal();
+                  });
+                  Navigator.pop(ctx);
+                  AppNotification.show(
+                    context,
+                    message: "Harga paket diubah ke ${_formatRp(newCubic)}/m³",
+                    type: AppNotificationType.success,
+                  );
+                },
+                child: const Text(
+                  "TERAPKAN",
+                  style: TextStyle(
+                    color: AppColors.accentGold,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showEditPackageFinalPriceDialog({
+    required String uniqueId,
+    required int cubicPrice,
+    required double totalVolCm,
+    required int pureCubicTotal,
+    required int currentFinalPrice,
+    required int totalModalPaket,
+    required bool hasCustomFinal,
+  }) {
+    final TextEditingController finalCtrl = TextEditingController(
+      text: NumberFormat('#,###', 'id_ID').format(currentFinalPrice),
+    );
+    final bool isOwner = SessionManager().isOwner;
+    final String volCmStr = NumberFormat('#,###', 'id_ID').format(totalVolCm);
+    final int suggestionBase =
+        pureCubicTotal > 0 ? pureCubicTotal : currentFinalPrice;
+    final List<int> quickSuggestions =
+        ReviewTransactionController.buildSmartRoundingSuggestions(suggestionBase);
+    final int autoRoundedPrice = (suggestionBase ~/ 1000) * 1000;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final int inputFinal =
+              int.tryParse(finalCtrl.text.replaceAll('.', '')) ?? 0;
+          final int estProfit = inputFinal - totalModalPaket;
+          final bool isLoss = estProfit < 0;
+
+          return AlertDialog(
+            backgroundColor: AppColors.cardSurface,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.menuBlueBg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.edit_rounded, size: 18, color: AppColors.menuBlueIcon),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    "Edit / Bulatkan Harga Akhir",
+                    style: TextStyle(
+                      color: AppColors.primaryInk,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceGrey,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.borderLight),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Vol: $volCmStr cm • ${_formatRp(cubicPrice)}/m³",
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "Hitungan Asli: ${_formatRp(suggestionBase)}",
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    "Harga Akhir Paket (Sinkron ke Nota)",
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: finalCtrl,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      CurrencyInputFormatter(),
+                    ],
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                      color: AppColors.textDark,
+                    ),
+                    decoration: InputDecoration(
+                      prefixText: "Rp ",
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                    ),
+                    onChanged: (_) => setDialogState(() {}),
+                  ),
+                  if (quickSuggestions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      "Pembulatan Cepat:",
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ...quickSuggestions.map((val) {
+                          final bool selected = inputFinal == val;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              setDialogState(() {
+                                finalCtrl.text =
+                                    NumberFormat('#,###', 'id_ID').format(val);
+                                finalCtrl.selection = TextSelection.collapsed(
+                                  offset: finalCtrl.text.length,
+                                );
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? AppColors.primaryNavy
+                                    : AppColors.menuBlueBg,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: selected
+                                      ? AppColors.primaryNavy
+                                      : AppColors.menuBlueIcon.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Text(
+                                _formatRp(val),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: selected
+                                      ? AppColors.accentGold
+                                      : AppColors.menuBlueIcon,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        if (hasCustomFinal && autoRoundedPrice > 0)
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              setDialogState(() {
+                                finalCtrl.text = NumberFormat('#,###', 'id_ID')
+                                    .format(autoRoundedPrice);
+                                finalCtrl.selection = TextSelection.collapsed(
+                                  offset: finalCtrl.text.length,
+                                );
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.menuAmberBg,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AppColors.menuAmberIcon.withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: const Text(
+                                "Reset Auto",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.menuAmberIcon,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (isOwner) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: isLoss
+                            ? AppColors.statusRed.withValues(alpha: 0.08)
+                            : AppColors.statusGreen.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            isLoss ? "AWAS RUGI:" : "Estimasi Untung Paket:",
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isLoss
+                                  ? AppColors.statusRed
+                                  : AppColors.statusGreen,
+                            ),
+                          ),
+                          Text(
+                            _formatRp(estProfit),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              color: isLoss
+                                  ? AppColors.statusRed
+                                  : AppColors.statusGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(
+                  "Batal",
+                  style: TextStyle(
+                    color: AppColors.textGrey,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryNavy,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () {
+                  final int newFinal =
+                      int.tryParse(finalCtrl.text.replaceAll('.', '')) ?? 0;
+                  if (newFinal <= 0) {
+                    AppNotification.show(
+                      context,
+                      message: "Masukkan nominal harga akhir yang valid!",
+                      type: AppNotificationType.warning,
+                    );
+                    return;
+                  }
+                  setState(() {
+                    _editableCart = _controller.updatePackageFinalPrice(
+                      _editableCart,
+                      uniqueId,
+                      newFinal,
+                    );
+                    _isManualTotalEdited = false;
+                    _diskon = 0;
+                    _calculateSubtotal();
+                  });
+                  Navigator.pop(ctx);
+                  AppNotification.show(
+                    context,
+                    message: "Harga akhir paket disetel ke ${_formatRp(newFinal)}",
+                    type: AppNotificationType.success,
+                  );
+                },
+                child: const Text(
+                  "TERAPKAN",
+                  style: TextStyle(
+                    color: AppColors.accentGold,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   void _showAdvancedEditDialog(int index) {
     final item = _editableCart[index];
     Product product = item['product_obj'] as Product;
@@ -426,7 +1003,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                  activePricePerUnit = product.sellPriceUnit;
                } else if (unitMode == 1) {
                  activeModalPerUnit = (product.buyPriceUnit * product.packContent).round();
-                 activePricePerUnit = (product.sellPriceUnit * product.packContent).round();
+                 activePricePerUnit = product.effectiveSellPricePack;
                } else {
                  activeModalPerUnit = product.buyPriceCubic;
                  activePricePerUnit = product.sellPriceCubic;
@@ -675,8 +1252,10 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                               _editableCart[index]['capital_total'] = totalModalAsli; 
                               
                               String existingTag = "";
+                              String? existingPkgId;
                               if (_editableCart[index]['unit_type'].toString().contains('[PAKET_')) {
                                   existingTag = _editableCart[index]['unit_type'].toString().substring(_editableCart[index]['unit_type'].toString().indexOf('[PAKET_'));
+                                  existingPkgId = ReviewTransactionController.extractPackageUniqueId(existingTag);
                               }
                               
                               _editableCart[index]['unit_type'] = getUnitLabel(unitMode) + (existingTag.isNotEmpty ? ' $existingTag' : ''); 
@@ -687,7 +1266,14 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                 _editableCart[index]['delivered_request_qty'] = prevDel.clamp(0.0, finalQty);
                               }
                               
-                              _editableCart = _controller.recalculateAllPackages(_editableCart);
+                              if (existingPkgId != null) {
+                                _editableCart = _controller.clearPackageCustomFinalPrice(
+                                  _editableCart,
+                                  existingPkgId,
+                                );
+                              } else {
+                                _editableCart = _controller.recalculateAllPackages(_editableCart);
+                              }
                               _isManualTotalEdited = false;
                               _calculateSubtotal();
                             });
@@ -752,6 +1338,16 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
     if (_editableCart.isEmpty) {
       AppNotification.show(context, message: "Keranjang kosong!", type: AppNotificationType.error);
       return;
+    }
+
+    // Sinkronkan harga akhir Paket Kubik jika kasir/bos membulatkan NAIK lewat kotak TOTAL BAYAR
+    // agar angka rincian Paket Kubik, Subtotal, dan Total Bayar di struk nota 100% sama.
+    if (_isManualTotalEdited) {
+      _editableCart = _controller.syncPackagesForManualGrandTotal(
+        cartItems: _editableCart,
+        grandTotal: _grandTotal,
+        operationalCost: _bensin,
+      );
     }
 
     // Siapkan status pengantaran per item sebelum simpan
@@ -1318,11 +1914,15 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                               List<String> parts = pCode.split('_');
                               int pPrice = int.tryParse(parts[0]) ?? 0;
                               int pRoundedTotal = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+                              String pUniqueId = parts.length >= 3 ? parts[2] : pCode;
                               List<Map<String, dynamic>> pItems = entry.value;
 
                               int pTotalAmtEceran = 0; 
                               double pTotalVol = 0.0;
-                              int pTotalCubicated = 0; 
+                              int pTotalCubicated = 0;
+                              int pTotalModal = 0;
+                              int pPureCubicTotal = 0;
+                              bool hasCustomFinal = false;
 
                               for (var i in pItems) {
                                 Product pObj = i['product_obj'] as Product;
@@ -1332,6 +1932,20 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                   pTotalAmtEceran += (i['normal_eceran_total'] as num).toInt();
                                 } else {
                                   pTotalAmtEceran += (reqQty * pObj.sellPriceUnit).round();
+                                }
+
+                                if (i.containsKey('capital_total') && i['capital_total'] != null) {
+                                  pTotalModal += (i['capital_total'] as num).toInt();
+                                } else {
+                                  pTotalModal += (reqQty * ((i['capital_price'] as num?)?.toInt() ?? 0)).round();
+                                }
+
+                                if (i['package_pure_cubic_total'] != null) {
+                                  pPureCubicTotal = (i['package_pure_cubic_total'] as num).toInt();
+                                }
+                                if (i['package_custom_final_price'] != null &&
+                                    (i['package_custom_final_price'] as num).toInt() > 0) {
+                                  hasCustomFinal = true;
                                 }
                                 
                                 String uType = i['unit_type'] ?? "";
@@ -1343,6 +1957,10 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                     pTotalVol += double.tryParse(volStr) ?? 0.0;
                                   }
                                 } catch(e) {}
+                              }
+
+                              if (pPureCubicTotal <= 0 && pTotalVol > 0 && pPrice > 0) {
+                                pPureCubicTotal = ((pTotalVol / 10000.0) * pPrice).round();
                               }
 
                               String pVolStr = NumberFormat('#,###', 'id_ID').format(pTotalVol);
@@ -1357,20 +1975,59 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.menuAmberBg.withValues(alpha: 0.9),
-                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                                    InkWell(
+                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                                      onTap: () => _showEditPackageCubicPriceDialog(
+                                        uniqueId: pUniqueId,
+                                        currentCubicPrice: pPrice,
+                                        totalVolCm: pTotalVol,
+                                        totalModalPaket: pTotalModal,
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(LucideIcons.package, size: 16, color: AppColors.menuAmberIcon),
-                                          const SizedBox(width: 6),
-                                          Text("PAKET KUBIK (${_formatRp(pPrice)}/m³)", style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.menuAmberIcon)),
-                                        ],
+                                      child: Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.menuAmberBg.withValues(alpha: 0.9),
+                                          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(LucideIcons.package, size: 16, color: AppColors.menuAmberIcon),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                "PAKET KUBIK (${_formatRp(pPrice)}/m³)",
+                                                style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.menuAmberIcon),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.menuAmberIcon.withValues(alpha: 0.14),
+                                                borderRadius: BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: AppColors.menuAmberIcon.withValues(alpha: 0.45),
+                                                ),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(Icons.edit_rounded, size: 13, color: AppColors.menuAmberIcon),
+                                                  SizedBox(width: 4),
+                                                  Text(
+                                                    "Ubah /m³",
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      fontWeight: FontWeight.w800,
+                                                      color: AppColors.menuAmberIcon,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                     Padding(
@@ -1469,7 +2126,9 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                                                   restoredSellPrice = p.sellPriceCubic;
                                                                   restoredCapPrice = p.buyPriceCubic > 0 ? p.buyPriceCubic : (p.buyPriceUnit * p.packContent).round();
                                                                 } else if (restoredUnit.toLowerCase() == 'ikat') {
-                                                                  restoredSellPrice = (p.sellPriceUnit * p.packContent).round();
+                                                                  restoredSellPrice = p.type == 'RENG'
+                                                                      ? p.effectiveSellPricePack
+                                                                      : (p.sellPriceUnit * p.packContent).round();
                                                                   restoredCapPrice = (p.buyPriceUnit * p.packContent).round();
                                                                 }
 
@@ -1479,8 +2138,11 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                                                 _editableCart[originalIndex].remove('agreed_total');
                                                                 _editableCart[originalIndex].remove('capital_total');
                                                                 _editableCart[originalIndex].remove('normal_eceran_total');
+                                                                _editableCart[originalIndex].remove('package_custom_cubic_price');
+                                                                _editableCart[originalIndex].remove('package_custom_final_price');
+                                                                _editableCart[originalIndex].remove('package_pure_cubic_total');
                                                                 
-                                                                _editableCart = _controller.recalculateAllPackages(_editableCart);
+                                                                _editableCart = _controller.clearPackageCustomFinalPrice(_editableCart, pUniqueId);
                                                                 _isManualTotalEdited = false;
                                                                 _calculateSubtotal();
                                                               });
@@ -1507,7 +2169,7 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                                               setState(() {
                                                                 _editableCart.removeAt(originalIndex);
                                                                 _isManualTotalEdited = false;
-                                                                _editableCart = _controller.recalculateAllPackages(_editableCart);
+                                                                _editableCart = _controller.clearPackageCustomFinalPrice(_editableCart, pUniqueId);
                                                                 _calculateSubtotal();
                                                               });
                                                             },
@@ -1534,10 +2196,55 @@ class _ReviewTransactionScreenState extends State<ReviewTransactionScreen> {
                                                     Text("Eceran = ${_formatRp(pTotalAmtEceran)}", style: const TextStyle(color: AppColors.statusRed, fontSize: 11, fontWeight: FontWeight.bold, decoration: TextDecoration.lineThrough)),
                                                   
                                                   const SizedBox(height: 4),
-                                                  Text("Total Harga = ${_formatRp(pTotalCubicated)}", style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold)),
+                                                  Text(
+                                                    pPureCubicTotal > 0 && pPureCubicTotal != pRoundedTotal
+                                                        ? "Hitungan Kubik = ${_formatRp(pPureCubicTotal)}"
+                                                        : "Total Harga = ${_formatRp(pTotalCubicated)}",
+                                                    style: TextStyle(color: AppColors.textGrey, fontSize: 12, fontWeight: FontWeight.bold),
+                                                  ),
                                                   
-                                                  const SizedBox(height: 4),
-                                                  Text("Harga Akhir = ${_formatRp(pRoundedTotal)}", style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.primaryNavy, fontSize: 15)),
+                                                  const SizedBox(height: 6),
+                                                  InkWell(
+                                                    borderRadius: BorderRadius.circular(10),
+                                                    onTap: () => _showEditPackageFinalPriceDialog(
+                                                      uniqueId: pUniqueId,
+                                                      cubicPrice: pPrice,
+                                                      totalVolCm: pTotalVol,
+                                                      pureCubicTotal: pPureCubicTotal,
+                                                      currentFinalPrice: pRoundedTotal,
+                                                      totalModalPaket: pTotalModal,
+                                                      hasCustomFinal: hasCustomFinal,
+                                                    ),
+                                                    child: Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                                      decoration: BoxDecoration(
+                                                        color: AppColors.menuBlueBg,
+                                                        borderRadius: BorderRadius.circular(10),
+                                                        border: Border.all(
+                                                          color: AppColors.menuBlueIcon.withValues(alpha: 0.45),
+                                                        ),
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize: MainAxisSize.min,
+                                                        children: [
+                                                          Text(
+                                                            "Harga Akhir = ${_formatRp(pRoundedTotal)}",
+                                                            style: TextStyle(
+                                                              fontWeight: FontWeight.w900,
+                                                              color: AppColors.primaryInk,
+                                                              fontSize: 14.5,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(width: 6),
+                                                          const Icon(
+                                                            Icons.edit_rounded,
+                                                            size: 15,
+                                                            color: AppColors.menuBlueIcon,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ),
                                                 ],
                                               )
                                             ],
