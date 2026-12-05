@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/datasources/firebase/core_firebase_datasource.dart';
 import '../data/datasources/firebase/employee_firebase_datasource.dart';
 import '../controllers/dashboard_controller.dart';
+import '../controllers/product_controller.dart';
 import '../helpers/app_notification.dart';
 import '../helpers/employee_access_policy.dart';
 import '../helpers/owner_realtime_notifier.dart';
@@ -35,6 +36,8 @@ import 'cash_flow_screen.dart';
 import 'customer_screen.dart';
 import 'capital_management_screen.dart';
 import 'legacy_titipan_sheet.dart';
+import 'product_weight_management_screen.dart';
+import '../models/product.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -45,6 +48,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   final DashboardController _controller = DashboardController();
+  final ProductController _productController = ProductController();
   final CoreFirebaseDataSource _coreDataSource = CoreFirebaseDataSource();
 
   int _profitBersih = 0;
@@ -55,6 +59,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   int _titipanCount = 0;
   int _todayPaidCount = 0;
   int _todayDebtCount = 0;
+  int _weightConfiguredCount = 0;
+  int _totalProductCount = 0;
 
   String _storeName = "Bos Depot & TB";
   String? _logoPath;
@@ -63,6 +69,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   StreamSubscription<DashboardStats>? _statsSub;
   StreamSubscription<EmployeeShiftStats>? _employeeStatsSub;
   StreamSubscription<OwnerTransactionAlert>? _ownerAlertSub;
+  StreamSubscription<List<Product>>? _weightProductsSub;
 
   bool get _isOwner => SessionManager().isOwner;
 
@@ -97,9 +104,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     await _statsSub?.cancel();
     await _employeeStatsSub?.cancel();
     await _ownerAlertSub?.cancel();
+    await _weightProductsSub?.cancel();
     _statsSub = null;
     _employeeStatsSub = null;
     _ownerAlertSub = null;
+    _weightProductsSub = null;
     _activeDateKey = todayKey;
 
     if (_isOwner) {
@@ -113,6 +122,18 @@ class _DashboardScreenState extends State<DashboardScreen>
           type: AppNotificationType.success,
         );
       });
+
+      _weightProductsSub = _productController.watchAllProducts().listen(
+        (products) {
+          if (!mounted) return;
+          setState(() {
+            _totalProductCount = products.length;
+            _weightConfiguredCount =
+                products.where((p) => p.hasAnyWeight).length;
+          });
+        },
+        onError: (_) {},
+      );
 
       _statsSub = _controller.watchTodayStats(dateOverride: todayKey).listen(
         (stats) {
@@ -213,6 +234,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _statsSub?.cancel();
     _employeeStatsSub?.cancel();
     _ownerAlertSub?.cancel();
+    _weightProductsSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -954,6 +976,19 @@ class _DashboardScreenState extends State<DashboardScreen>
 
                         const SizedBox(height: 18),
 
+                        // 4B. BERAT BARANG (KARTU TERSENDIRI KHUSUS PEMILIK)
+                        if (EmployeeAccessPolicy.canAccessWarehouse(
+                          isOwner: _isOwner,
+                        )) ...[
+                          LiquidEntrance(
+                            delayMs: 435,
+                            durationMs: 460,
+                            offsetY: 24,
+                            child: _buildWeightMasterCard(),
+                          ),
+                          const SizedBox(height: 18),
+                        ],
+
                         // 5. BARANG TITIPAN (TETAP PALING BAWAH, PASTEL UNGU HANGAT)
                         LiquidEntrance(
                           delayMs: 470,
@@ -1161,6 +1196,136 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   // --- HERO CARDS ---
+  Widget _buildWeightMasterCard() {
+    final int missingCount =
+        (_totalProductCount - _weightConfiguredCount).clamp(0, _totalProductCount);
+    final String badgeText = _totalProductCount > 0
+        ? "$_weightConfiguredCount/$_totalProductCount Diatur"
+        : "Atur Berat";
+
+    return LiquidPressWrapper(
+      onTap: () => _nav(const ProductWeightManagementScreen()),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.menuCyanBg,
+              AppColors.cardSurface,
+            ],
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: AppColors.menuCyanBorder,
+            width: 1.2,
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0C0891B2),
+              blurRadius: 14,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                GlassIconBadge(
+                  icon: Icons.scale_rounded,
+                  iconColor: AppColors.menuCyanIcon,
+                  bgColor: AppColors.menuCyanBg,
+                  isSolid: true,
+                  size: 44,
+                  iconSize: 21,
+                  radius: 13,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Berat Barang",
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        missingCount > 0
+                            ? "Atur berat per satuan & grosir ($missingCount belum diisi)"
+                            : "Atur berat per Kodi, Keping, Lembar, Pcs, Ikat & m³",
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textGrey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.menuCyanIcon,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    badgeText,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => _nav(const ProductWeightManagementScreen()),
+                icon: const Icon(
+                  Icons.tune_rounded,
+                  size: 16,
+                  color: AppColors.menuCyanIcon,
+                ),
+                label: const Text(
+                  "Kelola Berat Barang & Satuan Ongkir",
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.menuCyanIcon,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColors.cardSurface,
+                  side: BorderSide(color: AppColors.menuCyanBorder),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildOwnerHeroCard() {
     return LiquidShimmerSweep(
       initialDelayMs: 520,

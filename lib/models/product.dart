@@ -85,6 +85,18 @@ class Product {
   final int sellPricePack;  
   final double packContent;    
 
+  /// Berat barang dalam kilogram (kg) per satuan masing-masing:
+  /// - [weightUnit]: berat per satuan eceran/dasar (Pcs, Keping, Lembar, Sak, Batang)
+  /// - [weightGrosir]: berat per satuan grosir (Kodi, Dus, Roll, atau m³ untuk Kayu/Reng)
+  /// - [weightPack]: berat per Ikat (khusus Reng)
+  final double weightUnit;
+  final double weightGrosir;
+  final double weightPack;
+
+  /// Apakah produk ini sudah memiliki minimal satu data berat barang (> 0 kg).
+  bool get hasAnyWeight =>
+      weightUnit > 0 || weightGrosir > 0 || weightPack > 0;
+
   /// Harga jual per ikat efektif (khusus Reng).
   /// Jika harga custom per ikat diisi (> 0), pakai harga tersebut;
   /// jika belum diisi (0 / data lama), fallback ke sellPriceUnit * packContent.
@@ -113,11 +125,50 @@ class Product {
     this.sellPriceCubic = 0,
     this.sellPricePack = 0,
     this.packContent = 1.0, 
+    this.weightUnit = 0.0,
+    this.weightGrosir = 0.0,
+    this.weightPack = 0.0,
     this.orderIndex = 0,
     this.barcode, 
     this.category, 
     this.grosirUnit, // 🔥
   });
+
+  Product copyWithWeights({
+    double? weightUnit,
+    double? weightGrosir,
+    double? weightPack,
+  }) =>
+      Product(
+        id: id,
+        name: name,
+        type: type,
+        dimensions: dimensions,
+        source: source,
+        woodClass: woodClass,
+        stock: stock,
+        reservedStock: reservedStock,
+        buyPriceUnit: buyPriceUnit,
+        buyPriceCubic: buyPriceCubic,
+        sellPriceUnit: sellPriceUnit,
+        sellPriceCubic: sellPriceCubic,
+        sellPricePack: sellPricePack,
+        packContent: packContent,
+        weightUnit: weightUnit ?? this.weightUnit,
+        weightGrosir: weightGrosir ?? this.weightGrosir,
+        weightPack: weightPack ?? this.weightPack,
+        orderIndex: orderIndex,
+        barcode: barcode,
+        category: category,
+        grosirUnit: grosirUnit,
+      );
+
+  static double _parseWeight(dynamic raw) {
+    if (raw == null) return 0.0;
+    final double val = (raw as num).toDouble();
+    if (val <= 0 || val.isNaN || val.isInfinite) return 0.0;
+    return double.parse(val.toStringAsFixed(4));
+  }
 
   factory Product.fromMap(Map<String, dynamic> json) => Product(
     id: json['id'],
@@ -136,6 +187,9 @@ class Product {
     sellPriceCubic: json['sell_price_cubic'] ?? 0,
     sellPricePack: (json['sell_price_pack'] as num?)?.toInt() ?? 0,
     packContent: (json['pack_content'] ?? 1).toDouble(), 
+    weightUnit: _parseWeight(json['weight_unit']),
+    weightGrosir: _parseWeight(json['weight_grosir']),
+    weightPack: _parseWeight(json['weight_pack']),
     orderIndex: json['order_index'] ?? 0,
     barcode: json['barcode'], 
     category: json['category'], 
@@ -157,6 +211,9 @@ class Product {
     'sell_price_cubic': sellPriceCubic,
     'sell_price_pack': sellPricePack,
     'pack_content': packContent,
+    'weight_unit': weightUnit > 0 ? double.parse(weightUnit.toStringAsFixed(4)) : 0.0,
+    'weight_grosir': weightGrosir > 0 ? double.parse(weightGrosir.toStringAsFixed(4)) : 0.0,
+    'weight_pack': weightPack > 0 ? double.parse(weightPack.toStringAsFixed(4)) : 0.0,
     'order_index': orderIndex,
     'barcode': barcode, 
     'category': category, 

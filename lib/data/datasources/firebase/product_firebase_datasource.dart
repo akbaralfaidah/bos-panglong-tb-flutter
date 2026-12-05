@@ -248,6 +248,60 @@ class ProductFirebaseDataSource {
     return id;
   }
 
+  /// Update field berat barang (kg) secara atomik tanpa menyentuh stok/harga.
+  Future<void> updateProductWeights(
+    int productId, {
+    double? weightUnit,
+    double? weightGrosir,
+    double? weightPack,
+  }) async {
+    final Map<String, dynamic> payload = {};
+    if (weightUnit != null) {
+      payload['weight_unit'] =
+          weightUnit > 0 ? double.parse(weightUnit.toStringAsFixed(4)) : 0.0;
+    }
+    if (weightGrosir != null) {
+      payload['weight_grosir'] =
+          weightGrosir > 0 ? double.parse(weightGrosir.toStringAsFixed(4)) : 0.0;
+    }
+    if (weightPack != null) {
+      payload['weight_pack'] =
+          weightPack > 0 ? double.parse(weightPack.toStringAsFixed(4)) : 0.0;
+    }
+    if (payload.isEmpty) return;
+    await _col('products')
+        .doc(productId.toString())
+        .set(payload, SetOptions(merge: true));
+  }
+
+  /// Simpan banyak update berat barang sekaligus (misal dari layar Bagi Ongkir).
+  Future<void> updateProductWeightsBatch(
+    Map<int, Map<String, double>> weightUpdatesByProductId,
+  ) async {
+    if (weightUpdatesByProductId.isEmpty) return;
+    final WriteBatch batch = _db.batch();
+    int count = 0;
+    for (final entry in weightUpdatesByProductId.entries) {
+      if (entry.key <= 0 || entry.value.isEmpty) continue;
+      final Map<String, dynamic> payload = {};
+      for (final field in entry.value.entries) {
+        final double val = field.value;
+        payload[field.key] =
+            val > 0 ? double.parse(val.toStringAsFixed(4)) : 0.0;
+      }
+      if (payload.isEmpty) continue;
+      batch.set(
+        _col('products').doc(entry.key.toString()),
+        payload,
+        SetOptions(merge: true),
+      );
+      count++;
+    }
+    if (count > 0) {
+      await batch.commit();
+    }
+  }
+
   Future<void> updateStockQuick(int id, double newStock, int expense, {String? exactDate}) async {
     try {
       final doc = await _col(

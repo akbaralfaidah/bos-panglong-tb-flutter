@@ -31,6 +31,26 @@ class ProductController {
     return await _productDS.deleteProduct(id);
   }
 
+  Future<void> updateProductWeights(
+    int productId, {
+    double? weightUnit,
+    double? weightGrosir,
+    double? weightPack,
+  }) async {
+    await _productDS.updateProductWeights(
+      productId,
+      weightUnit: weightUnit,
+      weightGrosir: weightGrosir,
+      weightPack: weightPack,
+    );
+  }
+
+  Future<void> updateProductWeightsBatch(
+    Map<int, Map<String, double>> weightUpdatesByProductId,
+  ) async {
+    await _productDS.updateProductWeightsBatch(weightUpdatesByProductId);
+  }
+
   Future<void> updateStockQuick(int id, double newStock, int expense, {String? exactDate}) async {
     await _productDS.updateStockQuick(id, newStock, expense, exactDate: exactDate);
   }

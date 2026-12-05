@@ -19,6 +19,7 @@ import '../helpers/search_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../helpers/app_notification.dart';
 import '../helpers/stock_cost_calculator.dart';
+import '../helpers/product_weight_helper.dart';
 import 'transaction_detail_screen.dart';
 import 'legacy_titipan_sheet.dart';
 
@@ -2222,6 +2223,10 @@ class _ProductListScreenState extends State<ProductListScreen>
                       ],
                     ),
                     const Divider(height: 25),
+                    if (p.hasAnyWeight) ...[
+                      _buildWeightInfoStrip(p),
+                      const SizedBox(height: 12),
+                    ],
                     _buildOwnerActionsSection(p, displayName, unitShort),
                   ],
                 ] else ...[
@@ -2269,10 +2274,56 @@ class _ProductListScreenState extends State<ProductListScreen>
                       ],
                     ),
                     const Divider(height: 25),
+                    if (p.hasAnyWeight) ...[
+                      _buildWeightInfoStrip(p),
+                      const SizedBox(height: 12),
+                    ],
                     _buildOwnerActionsSection(p, displayName, unitShort),
                   ],
                 ],
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeightInfoStrip(Product p) {
+    final slots = ProductWeightHelper.getSlotsForProduct(p)
+        .where((s) => s.hasWeight)
+        .toList();
+    if (slots.isEmpty) return const SizedBox.shrink();
+    final String summary = slots
+        .map(
+          (s) =>
+              "${s.unitLabel}: ${ProductWeightHelper.formatKg(s.effectiveWeightKg)} kg${s.isAutoConverted ? ' (auto)' : ''}",
+        )
+        .join("  •  ");
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.menuCyanBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.menuCyanBorder),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.scale_rounded,
+            size: 15,
+            color: AppColors.menuCyanIcon,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              "Berat: $summary",
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.menuCyanIcon,
+              ),
             ),
           ),
         ],
@@ -3304,6 +3355,9 @@ class _ProductListScreenState extends State<ProductListScreen>
                     sellPriceCubic: p.sellPriceCubic,
                     sellPricePack: p.sellPricePack,
                     packContent: p.packContent,
+                    weightUnit: p.weightUnit,
+                    weightGrosir: p.weightGrosir,
+                    weightPack: p.weightPack,
                     barcode: p.barcode,
                     category: p.category,
                     grosirUnit: p.grosirUnit,

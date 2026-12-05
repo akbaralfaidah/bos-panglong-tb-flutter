@@ -11,6 +11,7 @@ import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
 import 'new_product_receipt_screen.dart';
 import '../helpers/app_notification.dart';
+import '../helpers/product_weight_helper.dart';
 
 class CurrencyInputFormatter extends TextInputFormatter {
   @override
@@ -74,11 +75,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
   
   final _barcodeController = TextEditingController(); 
 
+  final _weightUnitController = TextEditingController();
+  final _weightGrosirController = TextEditingController();
+  final _weightPackController = TextEditingController();
+
   final FocusNode _modalGrosirFocus = FocusNode();
   final FocusNode _jualGrosirFocus = FocusNode();
   final FocusNode _jualIkatFocus = FocusNode();
   final FocusNode _modalSatuanFocus = FocusNode();
   final FocusNode _jualSatuanFocus = FocusNode();
+  final FocusNode _weightUnitFocus = FocusNode();
+  final FocusNode _weightGrosirFocus = FocusNode();
+  final FocusNode _weightPackFocus = FocusNode();
+  bool _isSyncingWeights = false;
 
   String _infoKubikasi = "Lengkapi dimensi..."; 
   String _kayuPreviewText = "";
@@ -226,12 +235,18 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     _modalGrosirController.dispose();
     _jualGrosirController.dispose();
     _barcodeController.dispose(); 
+    _weightUnitController.dispose();
+    _weightGrosirController.dispose();
+    _weightPackController.dispose();
     
     _modalGrosirFocus.dispose();
     _jualGrosirFocus.dispose();
     _jualIkatFocus.dispose();
     _modalSatuanFocus.dispose();
     _jualSatuanFocus.dispose();
+    _weightUnitFocus.dispose();
+    _weightGrosirFocus.dispose();
+    _weightPackFocus.dispose();
     super.dispose();
   }
 
@@ -274,6 +289,21 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     });
 
     _modalIkatController.addListener(_calculateMoneyExpense); 
+    _weightGrosirController.addListener(() {
+      if (_weightGrosirFocus.hasFocus) {
+        _syncWeightFieldsFrom(WeightUnitSlot.grosir);
+      }
+    });
+    _weightUnitController.addListener(() {
+      if (_weightUnitFocus.hasFocus) {
+        _syncWeightFieldsFrom(WeightUnitSlot.unit);
+      }
+    });
+    _weightPackController.addListener(() {
+      if (_weightPackFocus.hasFocus) {
+        _syncWeightFieldsFrom(WeightUnitSlot.pack);
+      }
+    });
     _nameController.addListener(_generateName);
     _jenisKayuController.addListener(_generateName);
 
@@ -320,6 +350,91 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     if (_selectedUkuranReng == "2x3") return 24.0; 
     if (_selectedUkuranReng == "3x4") return 48.0; 
     return 0;
+  }
+
+  void _syncWeightFieldsFrom(WeightUnitSlot source) {
+    if (_isSyncingWeights) return;
+    _isSyncingWeights = true;
+    try {
+      double? sourceKg;
+      if (source == WeightUnitSlot.grosir) {
+        sourceKg = ProductWeightHelper.parseKg(_weightGrosirController.text);
+      } else if (source == WeightUnitSlot.unit) {
+        sourceKg = ProductWeightHelper.parseKg(_weightUnitController.text);
+      } else {
+        sourceKg = ProductWeightHelper.parseKg(_weightPackController.text);
+      }
+
+      if (sourceKg == null || sourceKg <= 0) return;
+
+      final String currentType = _mainTabController.index == 1
+          ? 'BANGUNAN'
+          : (_selectedWoodType == 0
+              ? 'KAYU'
+              : (_selectedWoodType == 1 ? 'RENG' : 'BULAT'));
+      final double packContent =
+          double.tryParse(_inputIsiPerDusController.text.replaceAll(',', '.')) ??
+              1.0;
+
+      double? woodBpk;
+      if (currentType == 'KAYU') {
+        final double vol = _getVolumePerBatang();
+        if (vol > 0) woodBpk = (10000.0 / vol).ceilToDouble();
+      } else if (currentType == 'RENG') {
+        final double vol = _getVolumePerBatangReng();
+        if (vol > 0) woodBpk = (10000.0 / vol).ceilToDouble();
+      }
+
+      final Product temp = Product(
+        name: _nameController.text,
+        type: currentType,
+        dimensions: currentType == 'RENG'
+            ? _selectedUkuranReng
+            : (_mainTabController.index == 1 ? _selectedBangunanUnit : null),
+        grosirUnit:
+            _mainTabController.index == 1 ? _selectedBangunanGrosirUnit : null,
+        stock: 0,
+        buyPriceUnit: 0,
+        sellPriceUnit: 0,
+        packContent: packContent,
+      );
+
+      void setIfNotSource(
+        WeightUnitSlot target,
+        TextEditingController ctrl,
+      ) {
+        if (target == source) return;
+        final double? converted = ProductWeightHelper.convertWeightBetweenSlots(
+          temp,
+          fromSlot: source,
+          fromWeightKg: sourceKg!,
+          toSlot: target,
+          packContentOverride: packContent,
+          woodBpkOverride: woodBpk,
+        );
+        if (converted != null && converted > 0) {
+          ctrl.text = ProductWeightHelper.formatKg(converted, useComma: false);
+        }
+      }
+
+      if (currentType == 'BANGUNAN') {
+        if (_selectedBangunanGrosirUnit != null &&
+            _selectedBangunanUnit != null &&
+            packContent > 1) {
+          setIfNotSource(WeightUnitSlot.unit, _weightUnitController);
+          setIfNotSource(WeightUnitSlot.grosir, _weightGrosirController);
+        }
+      } else if (currentType == 'KAYU') {
+        setIfNotSource(WeightUnitSlot.unit, _weightUnitController);
+        setIfNotSource(WeightUnitSlot.grosir, _weightGrosirController);
+      } else if (currentType == 'RENG') {
+        setIfNotSource(WeightUnitSlot.unit, _weightUnitController);
+        setIfNotSource(WeightUnitSlot.pack, _weightPackController);
+        setIfNotSource(WeightUnitSlot.grosir, _weightGrosirController);
+      }
+    } finally {
+      _isSyncingWeights = false;
+    }
   }
 
   void _autoCalculateFromPackage({required bool isModal}) {
@@ -725,6 +840,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
 
       final int sellPricePackToSave =
           type == 'RENG' ? _parseMoney(_jualIkatController.text) : 0;
+      final double weightUnitToSave =
+          ProductWeightHelper.parseKg(_weightUnitController.text) ?? 0.0;
+      final double weightGrosirToSave =
+          ProductWeightHelper.parseKg(_weightGrosirController.text) ?? 0.0;
+      final double weightPackToSave = type == 'RENG'
+          ? (ProductWeightHelper.parseKg(_weightPackController.text) ?? 0.0)
+          : 0.0;
 
       Product product = Product(
         id: widget.product?.id, name: finalName, type: type, woodClass: woodClassToSave, 
@@ -734,6 +856,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
         buyPriceCubic: _parseMoney(_modalGrosirController.text), sellPriceCubic: _parseMoney(_jualGrosirController.text),
         sellPricePack: sellPricePackToSave,
         packContent: packContent,
+        weightUnit: weightUnitToSave,
+        weightGrosir: weightGrosirToSave,
+        weightPack: weightPackToSave,
         orderIndex: widget.product?.orderIndex ?? 0,
         barcode: _barcodeController.text.isNotEmpty ? _barcodeController.text : null, 
         category: _selectedCategory, 
@@ -972,6 +1097,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
         : p.packContent.toString();
 
     _barcodeController.text = p.barcode ?? ''; 
+    _weightUnitController.text =
+        ProductWeightHelper.formatKg(p.weightUnit, useComma: false);
+    _weightGrosirController.text =
+        ProductWeightHelper.formatKg(p.weightGrosir, useComma: false);
+    _weightPackController.text =
+        ProductWeightHelper.formatKg(p.weightPack, useComma: false);
 
     if (p.type == 'KAYU') {
       _selectedWoodType = 0; 
@@ -1486,6 +1617,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
 
               ])),
 
+              const SizedBox(height: 20),
+              _header("BERAT BARANG (OPSIONAL • UNTUK ONGKIR)"),
+              _box(_buildWeightSection(isReng: isReng, isKayuBalok: isKayuBalok)),
+
               const SizedBox(height: 30),
               
               Container(
@@ -1575,9 +1710,256 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     );
   }
 
-  Widget _header(String title) => Padding(padding: const EdgeInsets.only(bottom: 8, left: 4), child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryNavy)));
+  Widget _header(String title) => Padding(padding: const EdgeInsets.only(bottom: 8, left: 4), child: Text(title, style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryInk)));
   
   Widget _box(Widget child) => Container(padding: const EdgeInsets.all(16), decoration: AppColors.liquidGlassCard(radius: 18), child: child);
+
+  Widget _weightField(
+    String label,
+    TextEditingController controller, {
+    required String unitSuffix,
+    FocusNode? focusNode,
+  }) {
+    return TextFormField(
+      controller: controller,
+      focusNode: focusNode,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+      ],
+      style: TextStyle(
+        fontWeight: FontWeight.w700,
+        color: AppColors.textDark,
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: "0",
+        suffixText: "kg/$unitSuffix",
+        suffixStyle: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: AppColors.menuCyanIcon,
+        ),
+        filled: true,
+        fillColor: AppColors.cardSurface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppColors.borderLight),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: AppColors.borderLight),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.menuCyanIcon, width: 2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      ),
+    );
+  }
+
+  Widget _buildWeightSection({
+    required bool isReng,
+    required bool isKayuBalok,
+  }) {
+    final bool isKayuTab = _mainTabController.index == 0;
+    final List<Widget> fields = [];
+    String hintText =
+        "Isi berat agar fitur Bagi Ongkir langsung tepat per satuan. Kosongkan jika belum tahu.";
+
+    if (isKayuTab) {
+      if (isReng) {
+        final double isi =
+            double.tryParse(_inputIsiPerDusController.text.replaceAll(',', '.')) ??
+                (_selectedUkuranReng == '2x3' ? 20.0 : 10.0);
+        hintText =
+            "Isi salah satu berat (1 Ikat = ${ProductWeightHelper.formatQty(isi)} Btg), satuan lain otomatis terhitung & tetap bisa diedit.";
+        fields.add(
+          Row(
+            children: [
+              Expanded(
+                child: _weightField(
+                  "Berat per Ikat",
+                  _weightPackController,
+                  unitSuffix: "Ikat",
+                  focusNode: _weightPackFocus,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _weightField(
+                  "Berat per Batang",
+                  _weightUnitController,
+                  unitSuffix: "Btg",
+                  focusNode: _weightUnitFocus,
+                ),
+              ),
+            ],
+          ),
+        );
+        fields.add(const SizedBox(height: 12));
+        fields.add(
+          _weightField(
+            "Berat per Kubik (m³)",
+            _weightGrosirController,
+            unitSuffix: "m³",
+            focusNode: _weightGrosirFocus,
+          ),
+        );
+      } else if (isKayuBalok) {
+        final double vol = _getVolumePerBatang();
+        if (vol > 0) {
+          final int bpk = (10000.0 / vol).ceil();
+          hintText =
+              "1 m³ ≈ $bpk Batang. Ketik salah satu berat untuk hitung otomatis, lalu sesuaikan jika perlu.";
+        }
+        fields.add(
+          Row(
+            children: [
+              Expanded(
+                child: _weightField(
+                  "Berat per m³",
+                  _weightGrosirController,
+                  unitSuffix: "m³",
+                  focusNode: _weightGrosirFocus,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _weightField(
+                  "Berat per Batang",
+                  _weightUnitController,
+                  unitSuffix: "Btg",
+                  focusNode: _weightUnitFocus,
+                ),
+              ),
+            ],
+          ),
+        );
+      } else {
+        fields.add(
+          _weightField(
+            "Berat per Batang",
+            _weightUnitController,
+            unitSuffix: "Btg",
+            focusNode: _weightUnitFocus,
+          ),
+        );
+      }
+    } else {
+      final bool hasGrosir = _selectedBangunanGrosirUnit != null;
+      final bool hasUnit = _selectedBangunanUnit != null;
+      final double pack =
+          double.tryParse(_inputIsiPerDusController.text.replaceAll(',', '.')) ??
+              1.0;
+
+      if (hasGrosir && hasUnit) {
+        if (pack > 1) {
+          hintText =
+              "1 $_selectedBangunanGrosirUnit = ${ProductWeightHelper.formatQty(pack)} $_selectedBangunanUnit • Isi salah satu untuk hitung otomatis, tetap bisa diedit manual.";
+        } else {
+          hintText =
+              "Isi berat per $_selectedBangunanGrosirUnit dan per $_selectedBangunanUnit secara terpisah (isi per $_selectedBangunanGrosirUnit belum > 1).";
+        }
+        fields.add(
+          Row(
+            children: [
+              Expanded(
+                child: _weightField(
+                  "Berat per $_selectedBangunanGrosirUnit",
+                  _weightGrosirController,
+                  unitSuffix: _selectedBangunanGrosirUnit!,
+                  focusNode: _weightGrosirFocus,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _weightField(
+                  "Berat per $_selectedBangunanUnit",
+                  _weightUnitController,
+                  unitSuffix: _selectedBangunanUnit!,
+                  focusNode: _weightUnitFocus,
+                ),
+              ),
+            ],
+          ),
+        );
+      } else if (hasGrosir) {
+        fields.add(
+          _weightField(
+            "Berat per $_selectedBangunanGrosirUnit",
+            _weightGrosirController,
+            unitSuffix: _selectedBangunanGrosirUnit!,
+            focusNode: _weightGrosirFocus,
+          ),
+        );
+      } else if (hasUnit) {
+        fields.add(
+          _weightField(
+            "Berat per $_selectedBangunanUnit",
+            _weightUnitController,
+            unitSuffix: _selectedBangunanUnit!,
+            focusNode: _weightUnitFocus,
+          ),
+        );
+      } else {
+        fields.add(
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceGrey,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              "Pilih Satuan Eceran atau Satuan Grosir terlebih dahulu untuk mengatur berat barang.",
+              style: TextStyle(fontSize: 12, color: AppColors.textGrey),
+            ),
+          ),
+        );
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+          decoration: BoxDecoration(
+            color: AppColors.menuCyanBg,
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: AppColors.menuCyanBorder),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.scale_rounded,
+                size: 16,
+                color: AppColors.menuCyanIcon,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  hintText,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.menuCyanIcon,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        ...fields,
+      ],
+    );
+  }
   
   Widget _field(String label, TextEditingController c, {bool isNum = false, bool readOnly = false, String? hint, String? suffix, bool isOptional = false}) => TextFormField(controller: c, readOnly: readOnly, keyboardType: isNum ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text, decoration: InputDecoration(labelText: label, hintText: hint, suffixText: suffix, filled: true, fillColor: readOnly ? AppColors.backgroundWhite.withValues(alpha: 0.8) : Colors.white.withValues(alpha: 0.85), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColors.primaryNavy, width: 2)), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14)), validator: (v) => (!isOptional && v!.isEmpty && !readOnly) ? "Wajib" : null);
   
