@@ -24,6 +24,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
   bool _isPrinting = false;
   int _paperWidthMm = ThermalReceiptEncoder.paper80mm;
   double _barcodeScale = 1.0;
+  bool _showBarcode = true;
 
   @override
   void initState() {
@@ -34,11 +35,18 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
   Future<void> _loadPrinterPreferences() async {
     final paperMm = await PrinterHelper.getPaperWidthMm();
     final scale = await PrinterHelper.getBarcodeScale();
+    final showBarcode = await PrinterHelper.getShowBarcodeOnSticker();
     if (!mounted) return;
     setState(() {
       _paperWidthMm = paperMm;
       _barcodeScale = scale;
+      _showBarcode = showBarcode;
     });
+  }
+
+  Future<void> _setShowBarcode(bool show) async {
+    setState(() => _showBarcode = show);
+    await PrinterHelper.setShowBarcodeOnSticker(show);
   }
 
   Future<void> _setPaperWidth(int paperMm) async {
@@ -110,17 +118,34 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
               ? widget.product.effectiveSellPricePack
               : widget.product.sellPriceCubic;
 
+      final bool hasBarcodeCode =
+          widget.product.barcode != null && widget.product.barcode!.trim().isNotEmpty;
+      final bool includeBarcode = _showBarcode && hasBarcodeCode;
+
+      if (_showBarcode && !hasBarcodeCode) {
+        if (mounted) {
+          AppNotification.show(
+            context,
+            message:
+                "Barang ini belum punya kode Barcode. Matikan 'Tampilkan Barcode' untuk cetak Nama & Harga saja.",
+            type: AppNotificationType.warning,
+          );
+        }
+        return;
+      }
+
       if (Platform.isIOS) {
         if (!mounted) return;
         await printer.printBarcodeIOS(
           context,
           productName: displayName,
-          barcodeData: widget.product.barcode!,
+          barcodeData: widget.product.barcode,
           priceEcer: widget.product.sellPriceUnit,
           priceGrosir: resolvedPriceGrosir,
           unitEcer: unitSatuan,
           unitGrosir: unitGrosir,
           scale: _barcodeScale,
+          showBarcode: includeBarcode,
         );
       } else {
         Uint8List? pngBytes = await _generateImageBytes();
@@ -168,31 +193,9 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.product.barcode == null || widget.product.barcode!.isEmpty) {
-      return Scaffold(
-        backgroundColor: AppColors.liquidBackground,
-        appBar: AppBar(
-          title: const Text(
-            "Cetak Barcode",
-            style: TextStyle(
-              color: AppColors.pureWhite,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          backgroundColor: AppColors.navyGlassStart,
-          iconTheme: const IconThemeData(color: AppColors.pureWhite),
-          elevation: 0,
-        ),
-        body: LiquidAmbientBackground(
-          child: Center(
-            child: Text(
-              "Barang ini belum punya kode Barcode!",
-              style: TextStyle(color: AppColors.textGrey),
-            ),
-          ),
-        ),
-      );
-    }
+    final bool hasBarcodeCode = widget.product.barcode != null &&
+        widget.product.barcode!.trim().isNotEmpty;
+    final bool effectiveShowBarcode = _showBarcode && hasBarcodeCode;
 
     String displayName = widget.product.name;
     if (widget.product.type == 'BANGUNAN' &&
@@ -239,9 +242,9 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
     return Scaffold(
       backgroundColor: AppColors.liquidBackground,
       appBar: AppBar(
-        title: const Text(
-          "Cetak Stiker Barcode",
-          style: TextStyle(
+        title: Text(
+          _showBarcode ? "Cetak Stiker Barcode" : "Cetak Label Harga",
+          style: const TextStyle(
             color: AppColors.pureWhite,
             fontWeight: FontWeight.bold,
           ),
@@ -347,20 +350,22 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                                   metrics.priceFontSize,
                                 ),
 
-                              const SizedBox(height: 10),
-
-                              BarcodeWidget(
-                                barcode: Barcode.code128(),
-                                data: widget.product.barcode!,
-                                width: metrics.barcodeWidth,
-                                height: metrics.barcodeHeight,
-                                style: TextStyle(
-                                  fontSize: metrics.codeFontSize,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.2,
-                                  color: Colors.black,
+                              if (effectiveShowBarcode) ...[
+                                const SizedBox(height: 10),
+                                BarcodeWidget(
+                                  barcode: Barcode.code128(),
+                                  data: widget.product.barcode!.trim(),
+                                  width: metrics.barcodeWidth,
+                                  height: metrics.barcodeHeight,
+                                  style: TextStyle(
+                                    fontSize: metrics.codeFontSize,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.2,
+                                    color: Colors.black,
+                                  ),
                                 ),
-                              ),
+                              ] else
+                                const SizedBox(height: 4),
                             ],
                           ),
                         ),
@@ -369,21 +374,92 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                   ),
                 ),
 
+                if (_showBarcode && !hasBarcodeCode) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.menuAmberBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.menuVioletBorder),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: AppColors.menuAmberIcon,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            "Barang ini belum punya kode Barcode. Matikan 'Tampilkan Barcode' di bawah untuk cetak Nama & Harga saja.",
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.menuAmberIcon,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
                 const SizedBox(height: 20),
 
-                // PANEL PENGATURAN UKURAN KERTAS & BESAR-KECIL STIKER
+                // PANEL PENGATURAN UKURAN KERTAS, TAMPILAN BARCODE & BESAR-KECIL STIKER
                 GlassContainer(
                   borderRadius: 20,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Tampilkan Barcode",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.5,
+                                    color: AppColors.primaryInk,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _showBarcode
+                                      ? "Cetak Nama Barang, Harga, dan Barcode"
+                                      : "Hanya cetak Nama Barang dan Harga saja",
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppColors.textGrey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch(
+                            value: _showBarcode,
+                            activeThumbColor: AppColors.menuBlueIcon,
+                            onChanged: _setShowBarcode,
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 22),
+                      Text(
                         "Ukuran Kertas Printer",
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13.5,
-                          color: AppColors.primaryNavy,
+                          color: AppColors.primaryInk,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -543,7 +619,9 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
-                    onPressed: _isPrinting ? null : _printBarcode,
+                    onPressed: (_isPrinting || (_showBarcode && !hasBarcodeCode))
+                        ? null
+                        : _printBarcode,
                     icon: _isPrinting
                         ? DepotLoadingIndicator.compact(
                             size: 22,
@@ -551,7 +629,11 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                           )
                         : const Icon(Icons.print, color: Colors.white),
                     label: Text(
-                      _isPrinting ? "MEMPROSES..." : "CETAK BARCODE",
+                      _isPrinting
+                          ? "MEMPROSES..."
+                          : (_showBarcode
+                              ? "CETAK BARCODE"
+                              : "CETAK LABEL HARGA"),
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,

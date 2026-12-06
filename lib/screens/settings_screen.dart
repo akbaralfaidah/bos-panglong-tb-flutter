@@ -44,6 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   String _ownerPin = "260679";
   int _paperWidthMm = ThermalReceiptEncoder.paper80mm;
   double _receiptScale = 1.0;
+  bool _showBarcodeOnSticker = true;
   bool _notifyEmployeeTx = true;
   bool _batteryOptIgnored = true;
 
@@ -82,6 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final data = await _controller.loadSettings();
     final savedPaperMm = await PrinterHelper.getPaperWidthMm();
     final savedReceiptScale = await PrinterHelper.getReceiptScale();
+    final savedShowBarcode = await PrinterHelper.getShowBarcodeOnSticker();
     final savedNotifyEmp = await OwnerRealtimeNotifier.isEnabled();
     final batteryIgnored =
         await OwnerRealtimeNotifier.isBatteryOptimizationIgnored();
@@ -101,6 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen>
 
         _paperWidthMm = savedPaperMm;
         _receiptScale = savedReceiptScale;
+        _showBarcodeOnSticker = savedShowBarcode;
         _notifyEmployeeTx = savedNotifyEmp;
         _batteryOptIgnored = batteryIgnored;
         _isLoading = false;
@@ -145,6 +148,19 @@ class _SettingsScreenState extends State<SettingsScreen>
     AppNotification.show(
       context,
       message: "Ukuran huruf nota diatur ke $label",
+      type: AppNotificationType.success,
+    );
+  }
+
+  Future<void> _toggleShowBarcodeOnSticker(bool show) async {
+    await PrinterHelper.setShowBarcodeOnSticker(show);
+    if (!mounted) return;
+    setState(() => _showBarcodeOnSticker = show);
+    AppNotification.show(
+      context,
+      message: show
+          ? "Stiker harga akan menampilkan Barcode"
+          : "Stiker harga hanya menampilkan Nama Barang & Harga saja",
       type: AppNotificationType.success,
     );
   }
@@ -1112,6 +1128,56 @@ class _SettingsScreenState extends State<SettingsScreen>
                                   }
                                 },
                               ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        const Divider(height: 1),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            GlassIconBadge(
+                              icon: Icons.qr_code_2_rounded,
+                              iconColor: _showBarcodeOnSticker
+                                  ? AppColors.menuBlueIcon
+                                  : AppColors.textGrey,
+                              bgColor: _showBarcodeOnSticker
+                                  ? AppColors.menuBlueBg
+                                  : AppColors.surfaceGrey,
+                              size: 40,
+                              iconSize: 20,
+                              radius: 11,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "Tampilkan Barcode di Stiker Harga",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13.5,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _showBarcodeOnSticker
+                                        ? "Cetak Nama Barang, Harga, dan Barcode"
+                                        : "Cukup Nama Barang dan Harga saja (tanpa barcode)",
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: AppColors.textGrey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Switch(
+                              value: _showBarcodeOnSticker,
+                              activeThumbColor: AppColors.menuBlueIcon,
+                              onChanged: _toggleShowBarcodeOnSticker,
                             ),
                           ],
                         ),

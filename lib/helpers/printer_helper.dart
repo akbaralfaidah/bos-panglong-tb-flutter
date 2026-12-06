@@ -39,6 +39,8 @@ class PrinterHelper {
   static const String _prefPaperWidthKey = 'printer_paper_width_mm';
   static const String _prefReceiptScaleKey = 'printer_receipt_scale';
   static const String _prefBarcodeScaleKey = 'printer_barcode_scale';
+  static const String _prefShowBarcodeOnStickerKey =
+      'printer_show_barcode_on_sticker';
 
   final btp.BlueThermalPrinter _androidPrinter = btp.BlueThermalPrinter.instance;
   final List<PrinterDevice> _devices = [];
@@ -111,6 +113,22 @@ class PrinterHelper {
       _prefBarcodeScaleKey,
       ThermalReceiptEncoder.normalizePrintScale(scale),
     );
+  }
+
+  /// Membaca opsi apakah barcode ditampilkan di stiker harga (`true` = tampilkan barcode,
+  /// `false` = hanya nama barang dan harga saja). Default `true`.
+  static Future<bool> getShowBarcodeOnSticker() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_prefShowBarcodeOnStickerKey) ?? true;
+    } catch (_) {}
+    return true;
+  }
+
+  /// Menyimpan opsi tampilkan/sembunyikan barcode pada cetak stiker harga.
+  static Future<void> setShowBarcodeOnSticker(bool show) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefShowBarcodeOnStickerKey, show);
   }
 
   /// Menampilkan pilihan ukuran cetak nota SETIAP KALI user menekan tombol Cetak Nota,
@@ -967,12 +985,13 @@ class PrinterHelper {
   Future<void> printBarcodeIOS(
     BuildContext context, {
     required String productName,
-    required String barcodeData,
+    String? barcodeData,
     required int priceEcer,
     required int priceGrosir,
     required String unitEcer,
     required String unitGrosir,
     double scale = 1.0,
+    bool showBarcode = true,
   }) async {
     if (!await _checkPermissions()) {
       _showSnack(context, "Izin Bluetooth/Lokasi wajib diaktifkan!", Colors.red);
@@ -993,7 +1012,13 @@ class PrinterHelper {
 
     try {
       if (await pbt.PrintBluetoothThermal.connectionStatus) {
-        _showSnack(context, "Mencetak Barcode...", Colors.blue);
+        final bool includeBarcode =
+            showBarcode && barcodeData != null && barcodeData.trim().isNotEmpty;
+        _showSnack(
+          context,
+          includeBarcode ? "Mencetak Barcode..." : "Mencetak Label Harga...",
+          Colors.blue,
+        );
 
         final int paperMm = await getPaperWidthMm();
         final profile = await CapabilityProfile.load();
@@ -1064,20 +1089,32 @@ class PrinterHelper {
             ),
           );
         }
-        
-        bytes += generator.feed(1);
-        
-        final List<int> barData = barcodeData.codeUnits;
-        bytes += generator.barcode(Barcode.code128(barData), height: barHeight);
-        bytes += generator.text(barcodeData, styles: const PosStyles(align: PosAlign.center, bold: true));
-        
+
+        if (includeBarcode) {
+          bytes += generator.feed(1);
+          final String trimmedBarcode = barcodeData.trim();
+          final List<int> barData = trimmedBarcode.codeUnits;
+          bytes +=
+              generator.barcode(Barcode.code128(barData), height: barHeight);
+          bytes += generator.text(
+            trimmedBarcode,
+            styles: const PosStyles(align: PosAlign.center, bold: true),
+          );
+        }
+
         bytes += generator.feed(3);
 
         await pbt.PrintBluetoothThermal.writeBytes(bytes);
-        _showSnack(context, "Cetak Barcode Berhasil!", Colors.green);
+        _showSnack(
+          context,
+          includeBarcode
+              ? "Cetak Barcode Berhasil!"
+              : "Cetak Label Harga Berhasil!",
+          Colors.green,
+        );
       }
     } catch (e) {
-      _showSnack(context, "Gagal Cetak Barcode: $e", Colors.red);
+      _showSnack(context, "Gagal Cetak Stiker: $e", Colors.red);
     }
   }
 

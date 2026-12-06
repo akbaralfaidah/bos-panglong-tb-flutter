@@ -3,8 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:barcode_widget/barcode_widget.dart';
 import 'package:bos_panglong_app/helpers/printer_helper.dart';
 import 'package:bos_panglong_app/helpers/thermal_receipt_encoder.dart';
+import 'package:bos_panglong_app/models/product.dart';
+import 'package:bos_panglong_app/screens/product_barcode_screen.dart';
 import 'package:bos_panglong_app/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -589,6 +592,83 @@ void main() {
       expect(result2!.paperWidthMm, 80);
       expect(result2!.receiptScale, closeTo(1.0, 0.001));
       expect(result2!.switchPrinter, isTrue);
+    });
+
+    test('PrinterHelper persists showBarcodeOnSticker preference (default true)', () async {
+      SharedPreferences.setMockInitialValues({});
+      expect(await PrinterHelper.getShowBarcodeOnSticker(), isTrue);
+
+      await PrinterHelper.setShowBarcodeOnSticker(false);
+      expect(await PrinterHelper.getShowBarcodeOnSticker(), isFalse);
+
+      await PrinterHelper.setShowBarcodeOnSticker(true);
+      expect(await PrinterHelper.getShowBarcodeOnSticker(), isTrue);
+    });
+
+    testWidgets('ProductBarcodeScreen hides barcode when toggled OFF and supports products without barcode code',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'printer_paper_width_mm': 80,
+        'printer_show_barcode_on_sticker': true,
+      });
+
+      final productWithBarcode = Product(
+        id: 501,
+        name: 'Seng Gelombang (Keping)',
+        type: 'BANGUNAN',
+        dimensions: 'Keping',
+        grosirUnit: 'Kodi',
+        stock: 20,
+        buyPriceUnit: 50000,
+        buyPriceCubic: 1000000,
+        sellPriceUnit: 60000,
+        sellPriceCubic: 1150000,
+        packContent: 20,
+        barcode: 'SENG001',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductBarcodeScreen(product: productWithBarcode),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Default ON: BarcodeWidget muncul + tombol CETAK BARCODE
+      expect(find.byType(BarcodeWidget), findsOneWidget);
+      expect(find.text('CETAK BARCODE'), findsOneWidget);
+
+      // Toggle OFF -> hanya nama barang dan harga saja, BarcodeWidget hilang!
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BarcodeWidget), findsNothing);
+      expect(find.text('Seng Gelombang'), findsOneWidget);
+      expect(find.text('CETAK LABEL HARGA'), findsOneWidget);
+      expect(await PrinterHelper.getShowBarcodeOnSticker(), isFalse);
+
+      // Produk tanpa kode barcode tetap bisa dibuka & cetak Label Harga saat opsi barcode OFF
+      final productNoBarcode = Product(
+        id: 502,
+        name: 'Semen Padang (Sak)',
+        type: 'BANGUNAN',
+        dimensions: 'Sak',
+        stock: 15,
+        buyPriceUnit: 60000,
+        sellPriceUnit: 68000,
+        barcode: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ProductBarcodeScreen(product: productNoBarcode),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Semen Padang'), findsOneWidget);
+      expect(find.byType(BarcodeWidget), findsNothing);
+      expect(find.text('CETAK LABEL HARGA'), findsOneWidget);
     });
   });
 }
