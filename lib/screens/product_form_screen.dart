@@ -12,6 +12,7 @@ import '../theme/glass_widgets.dart';
 import 'new_product_receipt_screen.dart';
 import '../helpers/app_notification.dart';
 import '../helpers/product_weight_helper.dart';
+import '../helpers/stock_cost_calculator.dart';
 
 class CurrencyInputFormatter extends TextInputFormatter {
   @override
@@ -282,6 +283,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     });
 
     _modalSatuanController.addListener(() {
+      if (_modalSatuanFocus.hasFocus) {
+        _autoCalculateFromUnitModal();
+      }
       _calculateMoneyExpense(); 
     });
 
@@ -350,6 +354,61 @@ class _ProductFormScreenState extends State<ProductFormScreen> with TickerProvid
     if (_selectedUkuranReng == "2x3") return 24.0; 
     if (_selectedUkuranReng == "3x4") return 48.0; 
     return 0;
+  }
+
+  void _autoCalculateFromUnitModal() {
+    final int hargaSatuan = _parseMoney(_modalSatuanController.text);
+    if (_mainTabController.index == 0) {
+      if (_selectedWoodType == 0) {
+        final double vol = _getVolumePerBatang();
+        final int? hargaKubik = StockCostCalculator.calculateGrosirModalFromUnit(
+          productType: 'KAYU',
+          modalUnit: hargaSatuan,
+          woodVolumeCm: vol,
+        );
+        if (hargaKubik != null) {
+          _modalGrosirController.text = _formatMoney(hargaKubik);
+        }
+      } else if (_selectedWoodType == 1) {
+        final double vol = _getVolumePerBatangReng();
+        if (vol > 0) {
+          final int batangPerKubik = (10000 / vol).ceil();
+          double isiPerIkat = double.tryParse(
+                _inputIsiPerDusController.text.replaceAll(',', '.'),
+              ) ??
+              1.0;
+          if (isiPerIkat <= 0) isiPerIkat = 1.0;
+          final int? hargaKubik =
+              StockCostCalculator.calculateGrosirModalFromUnit(
+            productType: 'RENG',
+            modalUnit: hargaSatuan,
+            rengBatangPerKubik: batangPerKubik,
+          );
+          if (hargaKubik != null) {
+            _modalGrosirController.text = _formatMoney(hargaKubik);
+          }
+          _modalIkatController.text =
+              _formatMoney((hargaSatuan * isiPerIkat).round());
+        }
+      }
+    } else {
+      if (_selectedBangunanGrosirUnit == null || _selectedBangunanUnit == null) {
+        return;
+      }
+      double isiPerGrosir = double.tryParse(
+            _inputIsiPerDusController.text.replaceAll(',', '.'),
+          ) ??
+          1.0;
+      if (isiPerGrosir <= 0) isiPerGrosir = 1.0;
+      final int? hargaGrosir = StockCostCalculator.calculateGrosirModalFromUnit(
+        productType: 'BANGUNAN',
+        modalUnit: hargaSatuan,
+        packContent: isiPerGrosir,
+      );
+      if (hargaGrosir != null) {
+        _modalGrosirController.text = _formatMoney(hargaGrosir);
+      }
+    }
   }
 
   void _syncWeightFieldsFrom(WeightUnitSlot source) {

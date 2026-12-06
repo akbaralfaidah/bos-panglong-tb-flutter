@@ -188,68 +188,102 @@ class _ProductWeightManagementScreenState
             }
           }
 
-          return SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                14,
-                20,
-                MediaQuery.of(ctx).viewInsets.bottom + 20,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 42,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.borderLight,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        GlassIconBadge(
-                          icon: Icons.scale_rounded,
-                          iconColor: AppColors.menuCyanIcon,
-                          bgColor: AppColors.menuCyanBg,
-                          size: 44,
-                          iconSize: 22,
-                          radius: 13,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                displayName,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                  color: AppColors.textDark,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                convHint ??
-                                    "Atur berat per satuan untuk hitung ongkir",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textGrey,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+          final double sheetKbInset = MediaQuery.viewInsetsOf(ctx).bottom;
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  14,
+                  20,
+                  sheetKbInset + 20,
+                ),
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 42,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.borderLight,
+                            borderRadius: BorderRadius.circular(4),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          GlassIconBadge(
+                            icon: Icons.scale_rounded,
+                            iconColor: AppColors.menuCyanIcon,
+                            bgColor: AppColors.menuCyanBg,
+                            size: 44,
+                            iconSize: 22,
+                            radius: 13,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  displayName,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                    color: AppColors.textDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  convHint ??
+                                      "Atur berat per satuan untuk hitung ongkir",
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textGrey,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (sheetKbInset > 0)
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                backgroundColor: AppColors.menuBlueBg,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: () =>
+                                  FocusManager.instance.primaryFocus?.unfocus(),
+                              icon: const Icon(
+                                Icons.keyboard_hide_rounded,
+                                size: 16,
+                                color: AppColors.menuBlueIcon,
+                              ),
+                              label: const Text(
+                                "Selesai",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.menuBlueIcon,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     const SizedBox(height: 14),
                     if (slots.length > 1)
                       Container(
@@ -464,6 +498,7 @@ class _ProductWeightManagementScreenState
                   ],
                 ),
               ),
+            ),
             ),
           );
         },

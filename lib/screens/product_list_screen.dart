@@ -2776,8 +2776,8 @@ class _ProductListScreenState extends State<ProductListScreen>
     double currentProfitBersih = modalResults[1];
 
     int getBatangPerKubikReng(String dim) {
-      if (dim == "2x3") return (10000 / 24).floor();
-      if (dim == "3x4") return (10000 / 48).floor();
+      if (dim == "2x3") return (10000 / 24).ceil();
+      if (dim == "3x4") return (10000 / 48).ceil();
       return 0;
     }
 
@@ -2877,25 +2877,33 @@ class _ProductListScreenState extends State<ProductListScreen>
 
           void onModalKubikChanged(String val) {
             int mK = parseMoney(val);
-            if (isKayu) {
-              double vol = getVolumePerBatangKayu(p.dimensions ?? "");
-              if (vol > 0) {
-                int mS = ((vol * mK) / 10000).round();
-                modalSatuanCtrl.text = formatMoney(mS);
-              }
-            } else if (isReng) {
-              int bpk = getBpk();
-              if (bpk > 0) {
-                int mS = (mK / bpk).round();
-                modalSatuanCtrl.text = formatMoney(mS);
-              }
-            } else if (isBangunan && p.packContent > 0) {
-              modalSatuanCtrl.text = formatMoney((mK / p.packContent).round());
+            final int? mS = StockCostCalculator.calculateUnitModalFromGrosir(
+              productType: p.type,
+              modalGrosir: mK,
+              packContent: p.packContent,
+              woodVolumeCm:
+                  isKayu ? getVolumePerBatangKayu(p.dimensions ?? "") : 0.0,
+              rengBatangPerKubik: isReng ? getBpk() : 0,
+            );
+            if (mS != null) {
+              modalSatuanCtrl.text = formatMoney(mS);
             }
             updateTotalMoney();
           }
 
           void onModalSatuanChanged(String val) {
+            int mS = parseMoney(val);
+            final int? mK = StockCostCalculator.calculateGrosirModalFromUnit(
+              productType: p.type,
+              modalUnit: mS,
+              packContent: p.packContent,
+              woodVolumeCm:
+                  isKayu ? getVolumePerBatangKayu(p.dimensions ?? "") : 0.0,
+              rengBatangPerKubik: isReng ? getBpk() : 0,
+            );
+            if (mK != null) {
+              modalKubikCtrl.text = formatMoney(mK);
+            }
             updateTotalMoney();
           }
           
@@ -2906,20 +2914,25 @@ class _ProductListScreenState extends State<ProductListScreen>
           double jumlahTombokan = sisaSetelahBeli.abs(); 
           double sisaProfitNanti = currentProfitBersih - jumlahTombokan; 
 
-          return AlertDialog(
-            backgroundColor: AppColors.pureWhite,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: Text(
-              "Pesan Stok: $displayName",
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryNavy,
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: AlertDialog(
+              backgroundColor: AppColors.cardSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-            ),
-            content: SingleChildScrollView(
+              title: Text(
+                "Pesan Stok: $displayName",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primaryInk,
+                ),
+              ),
+              content: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -3446,6 +3459,7 @@ class _ProductListScreenState extends State<ProductListScreen>
                 ),
               ),
             ],
+            ),
           );
         },
       ),

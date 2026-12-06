@@ -221,4 +221,64 @@ void main() {
       expect(result.buyPriceUnit, equals(0));
     });
   });
+
+  group('StockCostCalculator - Sinkronisasi 2 Arah Modal Satuan <-> Grosir', () {
+    test('BANGUNAN: isi modal satuan 50.000 (isi 20/Kodi) otomatis update modal grosir jadi 1.000.000', () {
+      final int? grosir = StockCostCalculator.calculateGrosirModalFromUnit(
+        productType: 'BANGUNAN',
+        modalUnit: 50000,
+        packContent: 20,
+      );
+      expect(grosir, equals(1000000));
+
+      final int? unitBack = StockCostCalculator.calculateUnitModalFromGrosir(
+        productType: 'BANGUNAN',
+        modalGrosir: 1000000,
+        packContent: 20,
+      );
+      expect(unitBack, equals(50000));
+    });
+
+    test('KAYU: isi modal batang 50.000 (6x12x2 -> vol 144 cm) otomatis update modal kubik', () {
+      final int? kubik = StockCostCalculator.calculateGrosirModalFromUnit(
+        productType: 'KAYU',
+        modalUnit: 50000,
+        woodVolumeCm: 144.0,
+      );
+      expect(kubik, equals(3472222));
+
+      final int? batangBack = StockCostCalculator.calculateUnitModalFromGrosir(
+        productType: 'KAYU',
+        modalGrosir: kubik!,
+        woodVolumeCm: 144.0,
+      );
+      expect(batangBack, equals(50000));
+    });
+
+    test('RENG: isi modal batang 12.000 (3x4 -> 209 btg/m³) otomatis update modal kubik jadi 2.508.000', () {
+      final int? kubik = StockCostCalculator.calculateGrosirModalFromUnit(
+        productType: 'RENG',
+        modalUnit: 12000,
+        rengBatangPerKubik: 209,
+      );
+      expect(kubik, equals(2508000));
+
+      final int? batangBack = StockCostCalculator.calculateUnitModalFromGrosir(
+        productType: 'RENG',
+        modalGrosir: 2508000,
+        rengBatangPerKubik: 209,
+      );
+      expect(batangBack, equals(12000));
+    });
+
+    test('BULAT tidak memiliki konversi modal grosir (mengembalikan null)', () {
+      expect(
+        StockCostCalculator.calculateGrosirModalFromUnit(
+          productType: 'BULAT',
+          modalUnit: 50000,
+        ),
+        isNull,
+      );
+    });
+  });
 }

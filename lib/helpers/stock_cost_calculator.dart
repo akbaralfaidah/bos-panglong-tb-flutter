@@ -20,6 +20,57 @@ class StockCostCalculator {
     return ((value.round() + 2) ~/ 5) * 5;
   }
 
+  /// Menghitung modal grosir / kubik secara otomatis dari modal satuan (eceran/batang)
+  /// agar ketika user mengetik modal satuan saat tambah stok, modal grosirnya ikut sinkron.
+  static int? calculateGrosirModalFromUnit({
+    required String productType,
+    required int modalUnit,
+    double packContent = 1.0,
+    double woodVolumeCm = 0.0,
+    int rengBatangPerKubik = 0,
+  }) {
+    if (modalUnit < 0) return null;
+    final String upper = productType.trim().toUpperCase();
+    if (upper == 'KAYU') {
+      if (woodVolumeCm <= 0) return null;
+      return ((modalUnit * 10000.0) / woodVolumeCm).round();
+    }
+    if (upper == 'RENG') {
+      if (rengBatangPerKubik <= 0) return null;
+      return (modalUnit * rengBatangPerKubik).round();
+    }
+    if (upper == 'BANGUNAN') {
+      if (packContent <= 0) return null;
+      return (modalUnit * packContent).round();
+    }
+    return null;
+  }
+
+  /// Menghitung modal satuan (eceran/batang) secara otomatis dari modal grosir / kubik.
+  static int? calculateUnitModalFromGrosir({
+    required String productType,
+    required int modalGrosir,
+    double packContent = 1.0,
+    double woodVolumeCm = 0.0,
+    int rengBatangPerKubik = 0,
+  }) {
+    if (modalGrosir < 0) return null;
+    final String upper = productType.trim().toUpperCase();
+    if (upper == 'KAYU') {
+      if (woodVolumeCm <= 0) return null;
+      return ((woodVolumeCm * modalGrosir) / 10000.0).round();
+    }
+    if (upper == 'RENG') {
+      if (rengBatangPerKubik <= 0) return null;
+      return (modalGrosir / rengBatangPerKubik).round();
+    }
+    if (upper == 'BANGUNAN') {
+      if (packContent <= 0) return null;
+      return (modalGrosir / packContent).round();
+    }
+    return null;
+  }
+
   /// Hitung modal rata-rata tertimbang (weighted average cost) murni.
   ///
   /// Rumus:

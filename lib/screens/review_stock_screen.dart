@@ -148,8 +148,13 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
     _appliedAllocation = null;
   }
 
+  void _dismissKeyboard() {
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
   /// Bottom Sheet modern untuk input berat sesuai satuan masuk + LIVE preview ongkir.
   void _showOngkirSheet() {
+    _dismissKeyboard();
     final int ongkirTotal = int.tryParse(
           _ongkirController.text.replaceAll(RegExp(r'[^0-9]'), ''),
         ) ??
@@ -369,77 +374,116 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
             maxChildSize: 0.96,
             expand: false,
             builder: (_, scrollController) {
-              return Padding(
-                padding: EdgeInsets.fromLTRB(
-                  18,
-                  12,
-                  18,
-                  MediaQuery.of(ctx).viewInsets.bottom + 16,
-                ),
-                child: Column(
-                  children: [
-                    // Handle bar
-                    Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.borderLight,
-                        borderRadius: BorderRadius.circular(4),
+              final double sheetKeyboardInset =
+                  MediaQuery.viewInsetsOf(ctx).bottom;
+              final bool sheetKeyboardOpen = sheetKeyboardInset > 0;
+              return GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: _dismissKeyboard,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    12,
+                    18,
+                    sheetKeyboardInset + 16,
+                  ),
+                  child: Column(
+                    children: [
+                      // Handle bar
+                      Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.borderLight,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
+                      const SizedBox(height: 14),
 
-                    // Header
-                    Row(
-                      children: [
-                        GlassIconBadge(
-                          icon: LucideIcons.truck,
-                          iconColor: AppColors.menuBlueIcon,
-                          bgColor: AppColors.menuBlueBg,
-                          size: 44,
-                          iconSize: 21,
-                          radius: 13,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                "Bagi Ongkir & Berat Barang",
+                      // Header
+                      Row(
+                        children: [
+                          GlassIconBadge(
+                            icon: LucideIcons.truck,
+                            iconColor: AppColors.menuBlueIcon,
+                            bgColor: AppColors.menuBlueBg,
+                            size: 44,
+                            iconSize: 21,
+                            radius: 13,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Bagi Ongkir & Berat Barang",
+                                  style: TextStyle(
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  "Total Ongkir: ${_formatRp(ongkirTotal)} • ${_items.length} Barang",
+                                  style: const TextStyle(
+                                    color: AppColors.statusRed,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (sheetKeyboardOpen)
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                backgroundColor: AppColors.menuBlueBg,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              onPressed: _dismissKeyboard,
+                              icon: const Icon(
+                                Icons.keyboard_hide_rounded,
+                                size: 16,
+                                color: AppColors.menuBlueIcon,
+                              ),
+                              label: const Text(
+                                "Selesai",
                                 style: TextStyle(
-                                  fontSize: 16.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.textDark,
+                                  color: AppColors.menuBlueIcon,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                "Total Ongkir: ${_formatRp(ongkirTotal)} • ${_items.length} Barang",
-                                style: const TextStyle(
-                                  color: AppColors.statusRed,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12.5,
-                                ),
+                            )
+                          else
+                            IconButton(
+                              icon: Icon(
+                                Icons.close_rounded,
+                                color: AppColors.textGrey,
                               ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: Icon(
-                            Icons.close_rounded,
-                            color: AppColors.textGrey,
-                          ),
-                          onPressed: () => Navigator.pop(sheetCtx),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
+                              onPressed: () {
+                                _dismissKeyboard();
+                                Navigator.pop(sheetCtx);
+                              },
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
 
-                    // Scrollable Body
-                    Expanded(
-                      child: ListView(
-                        controller: scrollController,
+                      // Scrollable Body
+                      Expanded(
+                        child: ListView(
+                          controller: scrollController,
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
                         children: [
                           // Info anti-tertukar satuan
                           Container(
@@ -1027,53 +1071,90 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                       ),
                     ),
 
-                    // Sticky Apply Button
+                    // Sticky Apply Button + Tombol Tutup Keyboard (iPhone friendly)
                     const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: liveResult != null
-                              ? AppColors.statusGreen
-                              : AppColors.textGrey.withValues(alpha: 0.4),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          elevation: 0,
-                        ),
-                        onPressed:
-                            (liveResult == null || isSavingApply) ? null : applyOngkir,
-                        icon: isSavingApply
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
+                    Row(
+                      children: [
+                        if (sheetKeyboardOpen) ...[
+                          SizedBox(
+                            height: 52,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(color: AppColors.menuBlueBorder),
+                                backgroundColor: AppColors.menuBlueBg,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
-                              )
-                            : const Icon(
-                                Icons.check_circle_rounded,
-                                color: Colors.white,
-                                size: 20,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 12),
                               ),
-                        label: Text(
-                          isSavingApply
-                              ? "MENERAPKAN..."
-                              : (liveResult != null
-                                  ? "TERAPKAN ONGKIR (${_formatRp(liveResult.totalNewExpense)})"
-                                  : "LENGKAPI BERAT DAHULU"),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
+                              onPressed: _dismissKeyboard,
+                              child: const Icon(
+                                Icons.keyboard_hide_rounded,
+                                color: AppColors.menuBlueIcon,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        Expanded(
+                          child: SizedBox(
+                            height: 52,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: liveResult != null
+                                    ? AppColors.statusGreen
+                                    : AppColors.textGrey.withValues(alpha: 0.4),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                elevation: 0,
+                              ),
+                              onPressed:
+                                  (liveResult == null || isSavingApply)
+                                      ? null
+                                      : () {
+                                          _dismissKeyboard();
+                                          applyOngkir();
+                                        },
+                              icon: isSavingApply
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  isSavingApply
+                                      ? "MENERAPKAN..."
+                                      : (liveResult != null
+                                          ? "TERAPKAN ONGKIR (${_formatRp(liveResult.totalNewExpense)})"
+                                          : "LENGKAPI BERAT DAHULU"),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ],
                 ),
+              ),
               );
             },
           );
@@ -1168,6 +1249,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
   // ═══════════════════════════════════════════════════════════
 
   Future<void> _processSaveStock() async {
+    _dismissKeyboard();
     if (_items.isEmpty) {
       AppNotification.show(
         context,
@@ -1525,6 +1607,7 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                   value: _ongkirEnabled,
                   activeThumbColor: AppColors.menuBlueIcon,
                   onChanged: (val) {
+                    _dismissKeyboard();
                     setState(() {
                       _ongkirEnabled = val;
                       if (!val && _ongkirApplied) {
@@ -1559,6 +1642,38 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                   fontSize: 15,
                   color: AppColors.primaryInk,
                 ),
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      backgroundColor: AppColors.menuBlueBg,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                    onPressed: _dismissKeyboard,
+                    icon: const Icon(
+                      Icons.keyboard_hide_rounded,
+                      size: 15,
+                      color: AppColors.menuBlueIcon,
+                    ),
+                    label: const Text(
+                      "Selesai",
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.menuBlueIcon,
+                      ),
+                    ),
+                  ),
+                ),
+                suffixIconConstraints: const BoxConstraints(minHeight: 34),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(13),
                   borderSide: BorderSide(color: AppColors.borderLight),
@@ -1582,6 +1697,8 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
                 fillColor: AppColors.cardSurface,
               ),
               textInputAction: TextInputAction.done,
+              onEditingComplete: _dismissKeyboard,
+              onSubmitted: (_) => _dismissKeyboard(),
             ),
             const SizedBox(height: 10),
 
@@ -2050,6 +2167,108 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
     );
   }
 
+  Widget _buildDateSelectorCard(bool isDark) {
+    return InkWell(
+      onTap: () async {
+        _dismissKeyboard();
+        final ThemeData pickerTheme = isDark
+            ? ThemeData.dark().copyWith(
+                colorScheme: const ColorScheme.dark(
+                  primary: AppColors.secondaryNavy,
+                ),
+              )
+            : ThemeData.light().copyWith(
+                colorScheme: const ColorScheme.light(
+                  primary: AppColors.primaryNavy,
+                ),
+              );
+        final DateTime? picked = await showDatePicker(
+          context: context,
+          initialDate: _transactionDate,
+          firstDate: DateTime(2020),
+          lastDate: DateTime.now(),
+          builder: (context, child) => Theme(data: pickerTheme, child: child!),
+        );
+        if (picked != null && mounted) {
+          final TimeOfDay? time = await showTimePicker(
+            context: context,
+            initialTime: TimeOfDay.fromDateTime(_transactionDate),
+            builder: (context, child) =>
+                Theme(data: pickerTheme, child: child!),
+          );
+          if (time != null && mounted) {
+            setState(() {
+              _transactionDate = DateTime(
+                picked.year,
+                picked.month,
+                picked.day,
+                time.hour,
+                time.minute,
+              );
+            });
+          }
+        }
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: AppColors.liquidGlassCard(radius: 16),
+        child: Row(
+          children: [
+            GlassIconBadge(
+              icon: Icons.calendar_month_rounded,
+              iconColor: AppColors.primaryInk,
+              bgColor: AppColors.menuBlueBg,
+              size: 36,
+              iconSize: 18,
+              radius: 10,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Tanggal Masuk Stok",
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    DateFormat('dd MMM yyyy, HH:mm').format(_transactionDate),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: AppColors.menuBlueBg,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: const Text(
+                "UBAH",
+                style: TextStyle(
+                  color: AppColors.menuBlueIcon,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ═══════════════════════════════════════════════════════════
   // BUILD
   // ═══════════════════════════════════════════════════════════
@@ -2057,268 +2276,337 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
   @override
   Widget build(BuildContext context) {
     final bool isDark = AppColors.isDark;
+    final double keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final bool isKeyboardOpen = keyboardInset > 0;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
+          _dismissKeyboard();
           Navigator.pop(context, _items);
         }
       },
-      child: Scaffold(
-        backgroundColor: AppColors.liquidBackground,
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => Navigator.pop(context, _items),
-          ),
-          title: const Text(
-            "Review Penambahan Stok",
-            style: TextStyle(
-              color: AppColors.pureWhite,
-              fontWeight: FontWeight.bold,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: _dismissKeyboard,
+        child: Scaffold(
+          backgroundColor: AppColors.liquidBackground,
+          appBar: AppBar(
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () {
+                _dismissKeyboard();
+                Navigator.pop(context, _items);
+              },
             ),
-          ),
-          backgroundColor: AppColors.primaryNavy,
-          flexibleSpace: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.navyGlassStart,
-                  AppColors.navyGlassMid,
-                  AppColors.navyGlassEnd,
-                ],
+            title: const Text(
+              "Review Penambahan Stok",
+              style: TextStyle(
+                color: AppColors.pureWhite,
+                fontWeight: FontWeight.bold,
               ),
             ),
-          ),
-          iconTheme: const IconThemeData(color: AppColors.pureWhite),
-          elevation: 0,
-        ),
-        body: LiquidAmbientBackground(
-          child: ResponsiveLayout.constrained(
-            context: context,
-            maxWidth: 920,
-            child: _items.isEmpty
-                ? Center(
-                    child: Text(
-                      "Tidak ada barang untuk di-review",
-                      style: TextStyle(color: AppColors.textGrey),
-                    ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    children: [
-                      _buildOngkirSection(),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Daftar Barang Masuk",
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
-                              color: AppColors.textDark,
-                            ),
-                          ),
-                          Text(
-                            "${_items.length} Baris",
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12.5,
-                              color: AppColors.textGrey,
-                            ),
-                          ),
-                        ],
+            actions: [
+              if (_items.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.18),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
                       ),
-                      const SizedBox(height: 10),
-                      ...List.generate(_items.length, _buildItemCard),
-                    ],
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _isLoading ? null : _processSaveStock,
+                    icon: const Icon(
+                      Icons.check_rounded,
+                      color: AppColors.accentGold,
+                      size: 18,
+                    ),
+                    label: const Text(
+                      "Simpan",
+                      style: TextStyle(
+                        color: AppColors.accentGold,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
+                ),
+            ],
+            backgroundColor: AppColors.primaryNavy,
+            flexibleSpace: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.navyGlassStart,
+                    AppColors.navyGlassMid,
+                    AppColors.navyGlassEnd,
+                  ],
+                ),
+              ),
+            ),
+            iconTheme: const IconThemeData(color: AppColors.pureWhite),
+            elevation: 0,
           ),
-        ),
-        bottomNavigationBar: GlassDock(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-          child: SafeArea(
-            top: false,
+          body: LiquidAmbientBackground(
             child: ResponsiveLayout.constrained(
               context: context,
               maxWidth: 920,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Tanggal Masuk Stok:",
-                    style: TextStyle(
-                      color: AppColors.primaryInk,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  InkWell(
-                    onTap: () async {
-                      final ThemeData pickerTheme = isDark
-                          ? ThemeData.dark().copyWith(
-                              colorScheme: const ColorScheme.dark(
-                                primary: AppColors.secondaryNavy,
-                              ),
-                            )
-                          : ThemeData.light().copyWith(
-                              colorScheme: const ColorScheme.light(
-                                primary: AppColors.primaryNavy,
-                              ),
-                            );
-                      final DateTime? picked = await showDatePicker(
-                        context: context,
-                        initialDate: _transactionDate,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime.now(),
-                        builder: (context, child) =>
-                            Theme(data: pickerTheme, child: child!),
-                      );
-                      if (picked != null && context.mounted) {
-                        final TimeOfDay? time = await showTimePicker(
-                          context: context,
-                          initialTime: TimeOfDay.fromDateTime(_transactionDate),
-                          builder: (context, child) =>
-                              Theme(data: pickerTheme, child: child!),
-                        );
-                        if (time != null && mounted) {
-                          setState(() {
-                            _transactionDate = DateTime(
-                              picked.year,
-                              picked.month,
-                              picked.day,
-                              time.hour,
-                              time.minute,
-                            );
-                          });
-                        }
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
+              child: _items.isEmpty
+                  ? Center(
+                      child: Text(
+                        "Tidak ada barang untuk di-review",
+                        style: TextStyle(color: AppColors.textGrey),
                       ),
-                      decoration: AppColors.liquidGlassCard(radius: 14),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_month,
-                            color: AppColors.primaryInk,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              DateFormat('dd MMM yyyy, HH:mm')
-                                  .format(_transactionDate),
+                    )
+                  : ListView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                      children: [
+                        _buildOngkirSection(),
+                        const SizedBox(height: 12),
+                        _buildDateSelectorCard(isDark),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              "Daftar Barang Masuk",
                               style: TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14.5,
                                 color: AppColors.textDark,
                               ),
                             ),
-                          ),
-                          const Text(
-                            "UBAH",
-                            style: TextStyle(
-                              color: AppColors.menuBlueIcon,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
+                            Text(
+                              "${_items.length} Baris",
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                color: AppColors.textGrey,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (_ongkirApplied && _appliedAllocation != null) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          "Harga Barang + Ongkir:",
-                          style: TextStyle(
-                            color: AppColors.textGrey,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          ],
                         ),
-                        Text(
-                          "${_formatRp(_totalOriginalExpense)} + ${_formatRp(_appliedAllocation!.totalAllocatedShipping)}",
-                          style: TextStyle(
-                            color: AppColors.textDark,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        const SizedBox(height: 10),
+                        ...List.generate(_items.length, _buildItemCard),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                  ],
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        _ongkirApplied
-                            ? "Total (Termasuk Ongkir):"
-                            : "Total Uang Keluar:",
-                        style: TextStyle(
-                          color: AppColors.textGrey,
-                          fontWeight: FontWeight.bold,
+            ),
+          ),
+          bottomNavigationBar: AnimatedPadding(
+            duration: const Duration(milliseconds: 140),
+            curve: Curves.easeOut,
+            padding: EdgeInsets.only(bottom: keyboardInset),
+            child: GlassDock(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                isKeyboardOpen ? 10 : 14,
+                16,
+                isKeyboardOpen ? 10 : 14,
+              ),
+              child: SafeArea(
+                top: false,
+                bottom: !isKeyboardOpen,
+                child: ResponsiveLayout.constrained(
+                  context: context,
+                  maxWidth: 920,
+                  child: isKeyboardOpen
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _ongkirApplied
+                                        ? "Total (+Ongkir)"
+                                        : "Total Modal",
+                                    style: TextStyle(
+                                      color: AppColors.textGrey,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      _formatRp(_totalExpense),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 16,
+                                        color: AppColors.statusRed,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: AppColors.menuBlueBg,
+                                side: BorderSide(color: AppColors.menuBlueBorder),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: _dismissKeyboard,
+                              icon: const Icon(
+                                Icons.keyboard_hide_rounded,
+                                size: 17,
+                                color: AppColors.menuBlueIcon,
+                              ),
+                              label: const Text(
+                                "Tutup",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.menuBlueIcon,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryNavy,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 0,
+                              ),
+                              onPressed: _isLoading || _items.isEmpty
+                                  ? null
+                                  : _processSaveStock,
+                              icon: const Icon(
+                                Icons.print_rounded,
+                                color: AppColors.accentGold,
+                                size: 17,
+                              ),
+                              label: const Text(
+                                "SIMPAN",
+                                style: TextStyle(
+                                  color: AppColors.accentGold,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_ongkirApplied &&
+                                _appliedAllocation != null) ...[
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    "Harga Barang + Ongkir:",
+                                    style: TextStyle(
+                                      color: AppColors.textGrey,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    "${_formatRp(_totalOriginalExpense)} + ${_formatRp(_appliedAllocation!.totalAllocatedShipping)}",
+                                    style: TextStyle(
+                                      color: AppColors.textDark,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                            ],
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _ongkirApplied
+                                      ? "Total (Termasuk Ongkir):"
+                                      : "Total Uang Keluar:",
+                                  style: TextStyle(
+                                    color: AppColors.textGrey,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  _formatRp(_totalExpense),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 20,
+                                    color: AppColors.statusRed,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 50,
+                              child: ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primaryNavy,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                  elevation: 4,
+                                  shadowColor: AppColors.primaryNavy
+                                      .withValues(alpha: 0.35),
+                                ),
+                                onPressed: _isLoading || _items.isEmpty
+                                    ? null
+                                    : _processSaveStock,
+                                icon: _isLoading
+                                    ? DepotLoadingIndicator.compact(
+                                        size: 20,
+                                        color: AppColors.accentGold,
+                                      )
+                                    : const Icon(
+                                        Icons.print,
+                                        color: AppColors.accentGold,
+                                      ),
+                                label: Text(
+                                  _isLoading
+                                      ? "MEMPROSES..."
+                                      : "SIMPAN & BUAT BUKTI MASUK",
+                                  style: const TextStyle(
+                                    color: AppColors.accentGold,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        _formatRp(_totalExpense),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 21,
-                          color: AppColors.statusRed,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryNavy,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                        elevation: 4,
-                        shadowColor:
-                            AppColors.primaryNavy.withValues(alpha: 0.35),
-                      ),
-                      onPressed:
-                          _isLoading || _items.isEmpty ? null : _processSaveStock,
-                      icon: _isLoading
-                          ? DepotLoadingIndicator.compact(
-                              size: 20,
-                              color: AppColors.accentGold,
-                            )
-                          : const Icon(Icons.print, color: AppColors.accentGold),
-                      label: Text(
-                        _isLoading
-                            ? "MEMPROSES..."
-                            : "SIMPAN & BUAT BUKTI MASUK",
-                        style: const TextStyle(
-                          color: AppColors.accentGold,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
