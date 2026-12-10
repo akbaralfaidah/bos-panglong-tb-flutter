@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -44,6 +45,34 @@ class PrinterHelper {
 
   final btp.BlueThermalPrinter _androidPrinter = btp.BlueThermalPrinter.instance;
   final List<PrinterDevice> _devices = [];
+  static StreamSubscription<int?>? _androidStateSub;
+  static bool _androidStateListenerRegistered = false;
+
+  /// Mendaftarkan listener status Bluetooth native `blue_thermal_printer` di Android
+  /// agar `BroadcastReceiver` (ACL_DISCONNECTED / STATE_CHANGED) aktif dan otomatis
+  /// membersihkan socket mati jika printer dimatikan / keluar jangkauan.
+  void _ensureAndroidStateListener() {
+    if (!Platform.isAndroid || _androidStateListenerRegistered) return;
+    _androidStateListenerRegistered = true;
+    try {
+      _androidStateSub?.cancel();
+      _androidStateSub = _androidPrinter.onStateChanged().listen(
+        (int? state) {
+          debugPrint('Bluetooth thermal state changed: $state');
+        },
+        onError: (Object e) {
+          debugPrint('Bluetooth state listener error: $e');
+          _androidStateListenerRegistered = false;
+        },
+        onDone: () {
+          _androidStateListenerRegistered = false;
+        },
+      );
+    } catch (e) {
+      _androidStateListenerRegistered = false;
+      debugPrint('Gagal mendaftarkan Bluetooth state listener: $e');
+    }
+  }
 
   /// Membaca lebar kertas thermal tersimpan: `80` (default, 576 dot) atau `58` (384 dot).
   static Future<int> getPaperWidthMm() async {
@@ -570,6 +599,7 @@ class PrinterHelper {
   }
 
   Future<bool> get isConnected async {
+    _ensureAndroidStateListener();
     if (Platform.isIOS) return await pbt.PrintBluetoothThermal.connectionStatus;
     return await _androidPrinter.isConnected ?? false;
   }
@@ -577,93 +607,162 @@ class PrinterHelper {
   Future<void> _disconnectSafely() async {
     try {
       if (Platform.isIOS) {
-        await pbt.PrintBluetoothThermal.disconnect;
+        final bool connected = await pbt.PrintBluetoothThermal.connectionStatus;
+        if (connected) {
+          await pbt.PrintBluetoothThermal.disconnect.timeout(
+            const Duration(seconds: 2),
+            onTimeout: () => false,
+          );
+        }
       } else {
         if (await _androidPrinter.isConnected ?? false) {
-          await _androidPrinter.disconnect();
+          await _androidPrinter.disconnect().timeout(
+            const Duration(seconds: 2),
+          );
         }
       }
     } catch (_) {}
   }
 
-  Future<void> printReceiptImage(
-    BuildContext context,
-    Uint8List imageBytes, {
-    int? paperWidthMm,
+  /// Memastikan izin Bluetooth aktif dan koneksi ke printer thermal benar-benar
+  /// selesai (await) sebelum satu byte pun dikirim ke printer.
+  Future<bool> _ensureConnected(
+    BuildContext context, {
     bool forceSelectDevice = false,
   }) async {
+    _ensureAndroidStateListener();
+
     if (!await _checkPermissions()) {
-      _showSnack(context, "Izin Bluetooth/Lokasi wajib diaktifkan!", Colors.red);
-      return;
+      if (context.mounted) {
+        _showSnack(context, "Izin Bluetooth/Lokasi wajib diaktifkan!", Colors.red);
+      }
+      return false;
     }
 
     if (forceSelectDevice) {
       await _disconnectSafely();
     }
 
-    bool connected = await isConnected;
-    if (!connected || forceSelectDevice) {
+    final bool alreadyConnected = await isConnected;
+    if (!alreadyConnected || forceSelectDevice) {
+      if (!context.mounted) return false;
       await _scanDevices(context);
-      if (_devices.isNotEmpty) {
-        bool? selected = await _showDeviceSelectionDialog(context);
-        if (selected != true) return; 
-      } else {
-        _showSnack(context, "Tidak ada printer Bluetooth ditemukan.", Colors.orange);
-        return;
+      if (!context.mounted) return false;
+
+      if (_devices.isEmpty) {
+        _showSnack(
+          context,
+          "Tidak ada printer Bluetooth ditemukan. Pastikan Bluetooth aktif & printer sudah dipair.",
+          Colors.orange,
+        );
+        return false;
+      }
+
+      final PrinterDevice? selectedDevice =
+          await _showDeviceSelectionDialog(context);
+      if (selectedDevice == null || !context.mounted) {
+        return false;
+      }
+
+      final bool didConnect = await _connectToDevice(context, selectedDevice);
+      if (!didConnect) {
+        return false;
       }
     }
 
-    try {
-      if (await isConnected) {
-        _showSnack(context, "Mencetak Struk...", Colors.blue);
-
-        final int paperMm = paperWidthMm ?? await getPaperWidthMm();
-        final int targetDots = ThermalReceiptEncoder.dotsForPaperMm(paperMm);
-
-        if (Platform.isAndroid) {
-          // Encode ESC/POS GS v 0 band-sliced dengan ukuran dot persis (576px/80mm atau 384px/58mm),
-          // ESC @ reset, background putih solid, dan chunking Bluetooth SPP yang stabil di HP & Tablet.
-          final Uint8List escPosBytes = ThermalReceiptEncoder.encodeEscPosRaster(
-            imageBytes,
-            targetWidthDots: targetDots,
-          );
-          final List<Uint8List> chunks = ThermalReceiptEncoder.splitIntoChunks(escPosBytes);
-          for (final chunk in chunks) {
-            await _androidPrinter.writeBytes(chunk);
-            await Future.delayed(const Duration(milliseconds: 12));
-          }
-          await Future.delayed(const Duration(milliseconds: 150));
-        } else if (Platform.isIOS) {
-          final profile = await CapabilityProfile.load();
-          final paperSize = paperMm <= ThermalReceiptEncoder.paper58mm
-              ? PaperSize.mm58
-              : PaperSize.mm80;
-          final generator = Generator(paperSize, profile); 
-          List<int> bytes = [];
-
-          final preparedImage = ThermalReceiptEncoder.prepareOpaqueImage(
-            imageBytes,
-            targetWidthDots: ThermalReceiptEncoder.dots58mm,
-          );
-          bytes += generator.image(preparedImage);
-          bytes += generator.feed(2); 
-
-          int chunkSize = 150; 
-          for (int i = 0; i < bytes.length; i += chunkSize) {
-            int end = (i + chunkSize < bytes.length) ? i + chunkSize : bytes.length;
-            await pbt.PrintBluetoothThermal.writeBytes(bytes.sublist(i, end));
-            await Future.delayed(const Duration(milliseconds: 15)); 
-          }
-        }
-        
-        _showSnack(context, "Cetak Berhasil!", Colors.green);
+    final bool ready = await isConnected;
+    if (!ready) {
+      if (context.mounted) {
+        _showSnack(
+          context,
+          "Printer belum terhubung. Silakan pilih printer kembali.",
+          Colors.red,
+        );
       }
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<bool> printReceiptImage(
+    BuildContext context,
+    Uint8List imageBytes, {
+    int? paperWidthMm,
+    bool forceSelectDevice = false,
+    String jobLabel = "Struk",
+  }) async {
+    final bool ready = await _ensureConnected(
+      context,
+      forceSelectDevice: forceSelectDevice,
+    );
+    if (!ready) return false;
+
+    try {
+      if (context.mounted) {
+        _showSnack(context, "Mencetak $jobLabel...", Colors.blue);
+      }
+
+      final int paperMm = paperWidthMm ?? await getPaperWidthMm();
+      final int targetDots = ThermalReceiptEncoder.dotsForPaperMm(paperMm);
+
+      if (Platform.isAndroid) {
+        // Encode ESC/POS GS v 0 band-sliced dengan ukuran dot persis (576px/80mm atau 384px/58mm),
+        // ESC @ reset, background putih solid, dan chunking Bluetooth SPP yang stabil di HP & Tablet.
+        final Uint8List escPosBytes = ThermalReceiptEncoder.encodeEscPosRaster(
+          imageBytes,
+          targetWidthDots: targetDots,
+        );
+        final List<Uint8List> chunks =
+            ThermalReceiptEncoder.splitIntoChunks(escPosBytes);
+        for (final chunk in chunks) {
+          await _androidPrinter.writeBytes(chunk);
+          await Future.delayed(const Duration(milliseconds: 12));
+        }
+        await Future.delayed(const Duration(milliseconds: 150));
+      } else if (Platform.isIOS) {
+        final profile = await CapabilityProfile.load();
+        final paperSize = paperMm <= ThermalReceiptEncoder.paper58mm
+            ? PaperSize.mm58
+            : PaperSize.mm80;
+        final generator = Generator(paperSize, profile);
+        List<int> bytes = [];
+
+        final preparedImage = ThermalReceiptEncoder.prepareOpaqueImage(
+          imageBytes,
+          targetWidthDots: ThermalReceiptEncoder.dots58mm,
+        );
+        bytes += generator.image(preparedImage);
+        bytes += generator.feed(2);
+
+        const int chunkSize = 150;
+        for (int i = 0; i < bytes.length; i += chunkSize) {
+          final int end =
+              (i + chunkSize < bytes.length) ? i + chunkSize : bytes.length;
+          final bool sent = await pbt.PrintBluetoothThermal.writeBytes(
+            bytes.sublist(i, end),
+          );
+          if (!sent) {
+            throw Exception("Printer tidak merespons (koneksi terputus).");
+          }
+          await Future.delayed(const Duration(milliseconds: 15));
+        }
+      }
+
+      if (context.mounted) {
+        _showSnack(context, "Cetak $jobLabel Berhasil!", Colors.green);
+      }
+      return true;
     } catch (e) {
-      _showSnack(context, "Gagal Cetak: $e", Colors.red);
+      await _disconnectSafely();
+      if (context.mounted) {
+        _showSnack(context, "Gagal Cetak $jobLabel: $e", Colors.red);
+      }
+      return false;
     }
   }
 
-  Future<void> printReceiptTextIOS(
+  Future<bool> printReceiptTextIOS(
     BuildContext context, {
     required String storeName,
     required String storeAddress,
@@ -678,186 +777,181 @@ class PrinterHelper {
     required int opCost,
     required int grandTotal,
     required String paymentMethod,
-    required String paymentStatus, 
+    required String paymentStatus,
     String deliveryStatus = 'Selesai',
     String? logoPath, // 🔥 PARAMETER LOGO DITAMBAHKAN 🔥
     int? paperWidthMm,
     bool forceSelectDevice = false,
   }) async {
-    if (!await _checkPermissions()) {
-      _showSnack(context, "Izin Bluetooth/Lokasi wajib diaktifkan!", Colors.red);
-      return;
-    }
-
-    if (forceSelectDevice) {
-      await _disconnectSafely();
-    }
-
-    bool connected = await pbt.PrintBluetoothThermal.connectionStatus;
-    if (!connected || forceSelectDevice) {
-      await _scanDevices(context);
-      if (_devices.isNotEmpty) {
-        bool? selected = await _showDeviceSelectionDialog(context);
-        if (selected != true) return;
-      } else {
-        _showSnack(context, "Tidak ada printer Bluetooth ditemukan.", Colors.orange);
-        return;
-      }
-    }
+    final bool ready = await _ensureConnected(
+      context,
+      forceSelectDevice: forceSelectDevice,
+    );
+    if (!ready) return false;
 
     try {
-      if (await pbt.PrintBluetoothThermal.connectionStatus) {
+      if (context.mounted) {
         _showSnack(context, "Mencetak Struk Teks...", Colors.blue);
+      }
 
-        final int resolvedPaperMm = paperWidthMm ?? await getPaperWidthMm();
-        final PaperSize paperSize =
-            resolvedPaperMm <= ThermalReceiptEncoder.paper58mm
-                ? PaperSize.mm58
-                : PaperSize.mm80;
-        final profile = await CapabilityProfile.load();
-        final generator = Generator(paperSize, profile);
-        List<int> bytes = [];
-        final currency = NumberFormat('#,##0', 'id_ID');
+      final int resolvedPaperMm = paperWidthMm ?? await getPaperWidthMm();
+      final PaperSize paperSize =
+          resolvedPaperMm <= ThermalReceiptEncoder.paper58mm
+              ? PaperSize.mm58
+              : PaperSize.mm80;
+      final profile = await CapabilityProfile.load();
+      final generator = Generator(paperSize, profile);
+      List<int> bytes = [];
+      final currency = NumberFormat('#,##0', 'id_ID');
 
-        // 🔥 LOGIKA CETAK LOGO MINI UNTUK iOS 🔥
-        if (logoPath != null && logoPath.isNotEmpty && File(logoPath).existsSync()) {
-          try {
-            final logoBytes = await File(logoPath).readAsBytes();
-            final decodedLogo = img.decodeImage(logoBytes);
-            if (decodedLogo != null) {
-              // Dikecilin ke 200px biar BLE Apple gak keselek alien
-              final resizedLogo = img.copyResize(decodedLogo, width: 200);
-              bytes += generator.image(resizedLogo);
-              bytes += generator.feed(1);
-            }
-          } catch (e) {
-            debugPrint("Error baca logo: $e");
+      // 🔥 LOGIKA CETAK LOGO MINI UNTUK iOS 🔥
+      if (logoPath != null && logoPath.isNotEmpty && File(logoPath).existsSync()) {
+        try {
+          final logoBytes = await File(logoPath).readAsBytes();
+          final decodedLogo = img.decodeImage(logoBytes);
+          if (decodedLogo != null) {
+            // Dikecilin ke 200px biar BLE Apple gak keselek alien
+            final resizedLogo = img.copyResize(decodedLogo, width: 200);
+            bytes += generator.image(resizedLogo);
+            bytes += generator.feed(1);
           }
+        } catch (e) {
+          debugPrint("Error baca logo: $e");
         }
+      }
 
-        bytes += generator.text(storeName.toUpperCase(), styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
-        bytes += generator.text(storeAddress, styles: const PosStyles(align: PosAlign.center, bold: true));
-        if (storePhone.isNotEmpty) {
-          bytes += generator.text("Telp/WA: $storePhone", styles: const PosStyles(align: PosAlign.center, bold: true));
-        }
-        bytes += generator.feed(1);
-        bytes += generator.hr(); 
+      bytes += generator.text(storeName.toUpperCase(), styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
+      bytes += generator.text(storeAddress, styles: const PosStyles(align: PosAlign.center, bold: true));
+      if (storePhone.isNotEmpty) {
+        bytes += generator.text("Telp/WA: $storePhone", styles: const PosStyles(align: PosAlign.center, bold: true));
+      }
+      bytes += generator.feed(1);
+      bytes += generator.hr();
 
-        bytes += generator.row([
-          PosColumn(text: "Tanggal:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: date, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        bytes += generator.row([
-          PosColumn(text: "Invoice:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: "INV-$receiptId", width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        bytes += generator.row([
-          PosColumn(text: "Pembayaran:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: paymentMethod, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        bytes += generator.row([
-          PosColumn(text: "Kasir:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: cashierName, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        bytes += generator.row([
-          PosColumn(text: "Kepada:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: customerName, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        
-        bytes += generator.text("================================================", styles: const PosStyles(align: PosAlign.center, bold: true));
+      bytes += generator.row([
+        PosColumn(text: "Tanggal:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: date, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+      bytes += generator.row([
+        PosColumn(text: "Invoice:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: "INV-$receiptId", width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+      bytes += generator.row([
+        PosColumn(text: "Pembayaran:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: paymentMethod, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+      bytes += generator.row([
+        PosColumn(text: "Kasir:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: cashierName, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+      bytes += generator.row([
+        PosColumn(text: "Kepada:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: customerName, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
 
-        for (var item in items) {
-          String name = item['product_name'] ?? "";
-          name = name.replaceAll(RegExp(r'Kelas \d+\s?'), '')
-                     .replaceAll(RegExp(r'\s*\((Pcs|pcs|Kg|kg|Dus|dus|Zak|zak|Roll|roll|m³|m3|Ikat|ikat|Btg|btg|Batang|batang|Lembar|Lbr|Keping)\)', caseSensitive: false), '')
-                     .replaceAll('()', '')
-                     .trim();
-          
-          double rawQty = (item['request_qty'] as num?)?.toDouble() ?? 1.0;
-          String qtyStr = rawQty == rawQty.toInt() ? rawQty.toInt().toString() : rawQty.toString();
-          String unit = item['unit_type'] ?? "";
-          if (unit.contains('[PAKET_')) unit = unit.split('[PAKET_')[0].trim();
-          if (unit.contains('(')) unit = unit.split('(')[0].trim();
-          
-          int price = item['sell_price'] ?? 0;
-          int subItem = item['agreed_total'] ?? (rawQty * price).round();
+      bytes += generator.text("================================================", styles: const PosStyles(align: PosAlign.center, bold: true));
 
-          bytes += generator.text(name, styles: const PosStyles(bold: true));
-          bytes += generator.row([
-            PosColumn(text: "$qtyStr $unit x Rp ${currency.format(price)}", width: 7, styles: const PosStyles(bold: true)),
-            PosColumn(text: "Rp ${currency.format(subItem)}", width: 5, styles: const PosStyles(align: PosAlign.right, bold: true)),
-          ]);
+      for (var item in items) {
+        String name = item['product_name'] ?? "";
+        name = name.replaceAll(RegExp(r'Kelas \d+\s?'), '')
+                   .replaceAll(RegExp(r'\s*\((Pcs|pcs|Kg|kg|Dus|dus|Zak|zak|Roll|roll|m³|m3|Ikat|ikat|Btg|btg|Batang|batang|Lembar|Lbr|Keping)\)', caseSensitive: false), '')
+                   .replaceAll('()', '')
+                   .trim();
 
-          if (deliveryStatus != 'Selesai') {
-            double delReq = item.containsKey('delivered_request_qty') && item['delivered_request_qty'] != null
-                ? (item['delivered_request_qty'] as num).toDouble()
-                : rawQty;
-            double remReq = (rawQty - delReq).clamp(0.0, rawQty);
-            if (remReq > 0.001) {
-              String remStr = remReq == remReq.toInt() ? remReq.toInt().toString() : remReq.toStringAsFixed(2);
-              String delStr = delReq == delReq.toInt() ? delReq.toInt().toString() : delReq.toStringAsFixed(2);
-              if (delReq <= 0.001) {
-                bytes += generator.text("  -> Titip Gudang: $remStr $unit (Belum Diantar)");
-              } else {
-                bytes += generator.text("  -> Ambil: $delStr | Titip Gudang: $remStr $unit");
-              }
-            }
-          }
-        }
-        bytes += generator.feed(1);
-        bytes += generator.hr();
+        double rawQty = (item['request_qty'] as num?)?.toDouble() ?? 1.0;
+        String qtyStr = rawQty == rawQty.toInt() ? rawQty.toInt().toString() : rawQty.toString();
+        String unit = item['unit_type'] ?? "";
+        if (unit.contains('[PAKET_')) unit = unit.split('[PAKET_')[0].trim();
+        if (unit.contains('(')) unit = unit.split('(')[0].trim();
 
+        int price = item['sell_price'] ?? 0;
+        int subItem = item['agreed_total'] ?? (rawQty * price).round();
+
+        bytes += generator.text(name, styles: const PosStyles(bold: true));
         bytes += generator.row([
-          PosColumn(text: "Subtotal", width: 6, styles: const PosStyles(bold: true)),
-          PosColumn(text: "Rp ${currency.format(subtotal)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        if (discount > 0) {
-          bytes += generator.row([
-            PosColumn(text: "Diskon", width: 6, styles: const PosStyles(bold: true)),
-            PosColumn(text: "-Rp ${currency.format(discount)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true)),
-          ]);
-        }
-        if (opCost > 0) {
-          bytes += generator.row([
-            PosColumn(text: "Ongkir/Bensin", width: 6, styles: const PosStyles(bold: true)),
-            PosColumn(text: "Rp ${currency.format(opCost)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true)),
-          ]);
-        }
-        bytes += generator.feed(1);
-        
-        bytes += generator.row([
-          PosColumn(text: "TOTAL BAYAR", width: 6, styles: const PosStyles(bold: true, height: PosTextSize.size2)),
-          PosColumn(text: "Rp ${currency.format(grandTotal)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true, height: PosTextSize.size2)),
+          PosColumn(text: "$qtyStr $unit x Rp ${currency.format(price)}", width: 7, styles: const PosStyles(bold: true)),
+          PosColumn(text: "Rp ${currency.format(subItem)}", width: 5, styles: const PosStyles(align: PosAlign.right, bold: true)),
         ]);
 
-        bytes += generator.feed(1);
-        bytes += generator.text("------------------------------------------------", styles: const PosStyles(align: PosAlign.center, bold: true));
-        String statusText = paymentStatus.toUpperCase() == "LUNAS" ? "L U N A S" : "BELUM LUNAS";
-        bytes += generator.text(statusText, styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
         if (deliveryStatus != 'Selesai') {
-          String delivText = deliveryStatus == 'Belum Diantar'
-              ? "TITIP GUDANG (BELUM DIANTAR)"
-              : "DIANTAR SEBAGIAN";
-          bytes += generator.text(delivText, styles: const PosStyles(align: PosAlign.center, bold: true));
+          double delReq = item.containsKey('delivered_request_qty') && item['delivered_request_qty'] != null
+              ? (item['delivered_request_qty'] as num).toDouble()
+              : rawQty;
+          double remReq = (rawQty - delReq).clamp(0.0, rawQty);
+          if (remReq > 0.001) {
+            String remStr = remReq == remReq.toInt() ? remReq.toInt().toString() : remReq.toStringAsFixed(2);
+            String delStr = delReq == delReq.toInt() ? delReq.toInt().toString() : delReq.toStringAsFixed(2);
+            if (delReq <= 0.001) {
+              bytes += generator.text("  -> Titip Gudang: $remStr $unit (Belum Diantar)");
+            } else {
+              bytes += generator.text("  -> Ambil: $delStr | Titip Gudang: $remStr $unit");
+            }
+          }
         }
-        bytes += generator.text("------------------------------------------------", styles: const PosStyles(align: PosAlign.center, bold: true));
+      }
+      bytes += generator.feed(1);
+      bytes += generator.hr();
 
-        bytes += generator.feed(1);
-        bytes += generator.text("Barang yang sudah dibeli", styles: const PosStyles(align: PosAlign.center, bold: true));
-        bytes += generator.text("tidak dapat ditukar/dikembalikan.", styles: const PosStyles(align: PosAlign.center, bold: true));
-        bytes += generator.feed(1);
-        bytes += generator.text("~ Terima Kasih ~", styles: const PosStyles(align: PosAlign.center, bold: true));
-        bytes += generator.feed(3);
+      bytes += generator.row([
+        PosColumn(text: "Subtotal", width: 6, styles: const PosStyles(bold: true)),
+        PosColumn(text: "Rp ${currency.format(subtotal)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+      if (discount > 0) {
+        bytes += generator.row([
+          PosColumn(text: "Diskon", width: 6, styles: const PosStyles(bold: true)),
+          PosColumn(text: "-Rp ${currency.format(discount)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true)),
+        ]);
+      }
+      if (opCost > 0) {
+        bytes += generator.row([
+          PosColumn(text: "Ongkir/Bensin", width: 6, styles: const PosStyles(bold: true)),
+          PosColumn(text: "Rp ${currency.format(opCost)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true)),
+        ]);
+      }
+      bytes += generator.feed(1);
 
-        await pbt.PrintBluetoothThermal.writeBytes(bytes);
+      bytes += generator.row([
+        PosColumn(text: "TOTAL BAYAR", width: 6, styles: const PosStyles(bold: true, height: PosTextSize.size2)),
+        PosColumn(text: "Rp ${currency.format(grandTotal)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true, height: PosTextSize.size2)),
+      ]);
+
+      bytes += generator.feed(1);
+      bytes += generator.text("------------------------------------------------", styles: const PosStyles(align: PosAlign.center, bold: true));
+      String statusText = paymentStatus.toUpperCase() == "LUNAS" ? "L U N A S" : "BELUM LUNAS";
+      bytes += generator.text(statusText, styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
+      if (deliveryStatus != 'Selesai') {
+        String delivText = deliveryStatus == 'Belum Diantar'
+            ? "TITIP GUDANG (BELUM DIANTAR)"
+            : "DIANTAR SEBAGIAN";
+        bytes += generator.text(delivText, styles: const PosStyles(align: PosAlign.center, bold: true));
+      }
+      bytes += generator.text("------------------------------------------------", styles: const PosStyles(align: PosAlign.center, bold: true));
+
+      bytes += generator.feed(1);
+      bytes += generator.text("Barang yang sudah dibeli", styles: const PosStyles(align: PosAlign.center, bold: true));
+      bytes += generator.text("tidak dapat ditukar/dikembalikan.", styles: const PosStyles(align: PosAlign.center, bold: true));
+      bytes += generator.feed(1);
+      bytes += generator.text("~ Terima Kasih ~", styles: const PosStyles(align: PosAlign.center, bold: true));
+      bytes += generator.feed(3);
+
+      final bool sent = await pbt.PrintBluetoothThermal.writeBytes(bytes);
+      if (!sent) {
+        throw Exception("Printer tidak merespons (koneksi terputus).");
+      }
+      if (context.mounted) {
         _showSnack(context, "Cetak Berhasil!", Colors.green);
       }
+      return true;
     } catch (e) {
-      _showSnack(context, "Gagal Cetak Teks: $e", Colors.red);
+      await _disconnectSafely();
+      if (context.mounted) {
+        _showSnack(context, "Gagal Cetak Teks: $e", Colors.red);
+      }
+      return false;
     }
   }
 
-  Future<void> printStockReceiptTextIOS(
+  Future<bool> printStockReceiptTextIOS(
     BuildContext context, {
     required String storeName,
     required String storeAddress,
@@ -872,117 +966,115 @@ class PrinterHelper {
     int? paperWidthMm,
     bool forceSelectDevice = false,
   }) async {
-    if (!await _checkPermissions()) {
-      _showSnack(context, "Izin Bluetooth/Lokasi wajib diaktifkan!", Colors.red);
-      return;
-    }
-
-    if (forceSelectDevice) {
-      await _disconnectSafely();
-    }
-
-    bool connected = await pbt.PrintBluetoothThermal.connectionStatus;
-    if (!connected || forceSelectDevice) {
-      await _scanDevices(context);
-      if (_devices.isNotEmpty) {
-        bool? selected = await _showDeviceSelectionDialog(context);
-        if (selected != true) return;
-      } else return;
-    }
+    final bool ready = await _ensureConnected(
+      context,
+      forceSelectDevice: forceSelectDevice,
+    );
+    if (!ready) return false;
 
     try {
-      if (await pbt.PrintBluetoothThermal.connectionStatus) {
+      if (context.mounted) {
         _showSnack(context, "Mencetak Bukti Stok...", Colors.blue);
+      }
 
-        final int resolvedPaperMm = paperWidthMm ?? await getPaperWidthMm();
-        final PaperSize paperSize =
-            resolvedPaperMm <= ThermalReceiptEncoder.paper58mm
-                ? PaperSize.mm58
-                : PaperSize.mm80;
-        final profile = await CapabilityProfile.load();
-        final generator = Generator(paperSize, profile);
-        List<int> bytes = [];
-        final currency = NumberFormat('#,##0', 'id_ID');
+      final int resolvedPaperMm = paperWidthMm ?? await getPaperWidthMm();
+      final PaperSize paperSize =
+          resolvedPaperMm <= ThermalReceiptEncoder.paper58mm
+              ? PaperSize.mm58
+              : PaperSize.mm80;
+      final profile = await CapabilityProfile.load();
+      final generator = Generator(paperSize, profile);
+      List<int> bytes = [];
+      final currency = NumberFormat('#,##0', 'id_ID');
 
-        // 🔥 LOGIKA CETAK LOGO MINI UNTUK iOS 🔥
-        if (logoPath != null && logoPath.isNotEmpty && File(logoPath).existsSync()) {
-          try {
-            final logoBytes = await File(logoPath).readAsBytes();
-            final decodedLogo = img.decodeImage(logoBytes);
-            if (decodedLogo != null) {
-              final resizedLogo = img.copyResize(decodedLogo, width: 200);
-              bytes += generator.image(resizedLogo);
-              bytes += generator.feed(1);
-            }
-          } catch (e) {
-            debugPrint("Error baca logo: $e");
+      // 🔥 LOGIKA CETAK LOGO MINI UNTUK iOS 🔥
+      if (logoPath != null && logoPath.isNotEmpty && File(logoPath).existsSync()) {
+        try {
+          final logoBytes = await File(logoPath).readAsBytes();
+          final decodedLogo = img.decodeImage(logoBytes);
+          if (decodedLogo != null) {
+            final resizedLogo = img.copyResize(decodedLogo, width: 200);
+            bytes += generator.image(resizedLogo);
+            bytes += generator.feed(1);
           }
+        } catch (e) {
+          debugPrint("Error baca logo: $e");
         }
+      }
 
-        bytes += generator.text(storeName.toUpperCase(), styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
-        bytes += generator.text(storeAddress, styles: const PosStyles(align: PosAlign.center, bold: true));
-        if (storePhone.isNotEmpty) bytes += generator.text("Telp/WA: $storePhone", styles: const PosStyles(align: PosAlign.center, bold: true));
-        bytes += generator.feed(1);
-        bytes += generator.hr();
+      bytes += generator.text(storeName.toUpperCase(), styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
+      bytes += generator.text(storeAddress, styles: const PosStyles(align: PosAlign.center, bold: true));
+      if (storePhone.isNotEmpty) bytes += generator.text("Telp/WA: $storePhone", styles: const PosStyles(align: PosAlign.center, bold: true));
+      bytes += generator.feed(1);
+      bytes += generator.hr();
 
-        bytes += generator.text("BUKTI BARANG MASUK", styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
-        bytes += generator.feed(1);
+      bytes += generator.text("BUKTI BARANG MASUK", styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
+      bytes += generator.feed(1);
 
+      bytes += generator.row([
+        PosColumn(text: "No. Bukti:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: receiptId, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+      bytes += generator.row([
+        PosColumn(text: "Tanggal:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: date, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+      bytes += generator.row([
+        PosColumn(text: "Sumber:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: sourceName, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+      bytes += generator.row([
+        PosColumn(text: "Admin:", width: 4, styles: const PosStyles(bold: true)),
+        PosColumn(text: adminName, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+      ]);
+
+      bytes += generator.text("================================================", styles: const PosStyles(align: PosAlign.center, bold: true));
+
+      for (var item in items) {
+        String name = item['name'].toString()
+                   .replaceAll(RegExp(r'Kelas \d+\s?'), '')
+                   .replaceAll(RegExp(r'\s*\((Pcs|pcs|Kg|kg|Dus|dus|Zak|zak|Roll|roll|m³|m3|Ikat|ikat|Btg|btg|Batang|batang|Lembar|Lbr|Keping)\)', caseSensitive: false), '')
+                   .replaceAll('()', '')
+                   .trim();
+        double rawQty = item['qty'];
+        String qtyStr = rawQty == rawQty.toInt() ? rawQty.toInt().toString() : rawQty.toString();
+        String unit = item['unit'];
+        int price = item['price'];
+        int total = item['total'];
+
+        bytes += generator.text(name, styles: const PosStyles(bold: true));
         bytes += generator.row([
-          PosColumn(text: "No. Bukti:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: receiptId, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
+          PosColumn(text: "$qtyStr $unit x Rp ${currency.format(price)}", width: 7, styles: const PosStyles(bold: true)),
+          PosColumn(text: "Rp ${currency.format(total)}", width: 5, styles: const PosStyles(align: PosAlign.right, bold: true)),
         ]);
-        bytes += generator.row([
-          PosColumn(text: "Tanggal:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: date, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        bytes += generator.row([
-          PosColumn(text: "Sumber:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: sourceName, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        bytes += generator.row([
-          PosColumn(text: "Admin:", width: 4, styles: const PosStyles(bold: true)),
-          PosColumn(text: adminName, width: 8, styles: const PosStyles(align: PosAlign.right, bold: true)),
-        ]);
-        
-        bytes += generator.text("================================================", styles: const PosStyles(align: PosAlign.center, bold: true));
+      }
+      bytes += generator.feed(1);
+      bytes += generator.hr();
 
-        for (var item in items) {
-          String name = item['name'].toString()
-                     .replaceAll(RegExp(r'Kelas \d+\s?'), '')
-                     .replaceAll(RegExp(r'\s*\((Pcs|pcs|Kg|kg|Dus|dus|Zak|zak|Roll|roll|m³|m3|Ikat|ikat|Btg|btg|Batang|batang|Lembar|Lbr|Keping)\)', caseSensitive: false), '')
-                     .replaceAll('()', '')
-                     .trim();
-          double rawQty = item['qty'];
-          String qtyStr = rawQty == rawQty.toInt() ? rawQty.toInt().toString() : rawQty.toString();
-          String unit = item['unit'];
-          int price = item['price'];
-          int total = item['total'];
+      bytes += generator.row([
+        PosColumn(text: "TOTAL UANG", width: 6, styles: const PosStyles(bold: true, height: PosTextSize.size2)),
+        PosColumn(text: "Rp ${currency.format(totalExpense)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true, height: PosTextSize.size2)),
+      ]);
+      bytes += generator.feed(2);
 
-          bytes += generator.text(name, styles: const PosStyles(bold: true));
-          bytes += generator.row([
-            PosColumn(text: "$qtyStr $unit x Rp ${currency.format(price)}", width: 7, styles: const PosStyles(bold: true)),
-            PosColumn(text: "Rp ${currency.format(total)}", width: 5, styles: const PosStyles(align: PosAlign.right, bold: true)),
-          ]);
-        }
-        bytes += generator.feed(1);
-        bytes += generator.hr();
-
-        bytes += generator.row([
-          PosColumn(text: "TOTAL UANG", width: 6, styles: const PosStyles(bold: true, height: PosTextSize.size2)),
-          PosColumn(text: "Rp ${currency.format(totalExpense)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true, height: PosTextSize.size2)),
-        ]);
-        bytes += generator.feed(2);
-
-        await pbt.PrintBluetoothThermal.writeBytes(bytes);
+      final bool sent = await pbt.PrintBluetoothThermal.writeBytes(bytes);
+      if (!sent) {
+        throw Exception("Printer tidak merespons (koneksi terputus).");
+      }
+      if (context.mounted) {
         _showSnack(context, "Cetak Berhasil!", Colors.green);
       }
+      return true;
     } catch (e) {
-      _showSnack(context, "Gagal Cetak Teks: $e", Colors.red);
+      await _disconnectSafely();
+      if (context.mounted) {
+        _showSnack(context, "Gagal Cetak Teks: $e", Colors.red);
+      }
+      return false;
     }
   }
 
-  Future<void> printBarcodeIOS(
+  Future<bool> printBarcodeIOS(
     BuildContext context, {
     required String productName,
     String? barcodeData,
@@ -992,119 +1084,115 @@ class PrinterHelper {
     required String unitGrosir,
     double scale = 1.0,
     bool showBarcode = true,
+    int? paperWidthMm,
+    bool forceSelectDevice = false,
   }) async {
-    if (!await _checkPermissions()) {
-      _showSnack(context, "Izin Bluetooth/Lokasi wajib diaktifkan!", Colors.red);
-      return;
-    }
-
-    bool connected = await pbt.PrintBluetoothThermal.connectionStatus;
-    if (!connected) {
-      await _scanDevices(context);
-      if (_devices.isNotEmpty) {
-        bool? selected = await _showDeviceSelectionDialog(context);
-        if (selected != true) return;
-      } else {
-        _showSnack(context, "Tidak ada printer Bluetooth ditemukan.", Colors.orange);
-        return;
-      }
-    }
+    final bool ready = await _ensureConnected(
+      context,
+      forceSelectDevice: forceSelectDevice,
+    );
+    if (!ready) return false;
 
     try {
-      if (await pbt.PrintBluetoothThermal.connectionStatus) {
-        final bool includeBarcode =
-            showBarcode && barcodeData != null && barcodeData.trim().isNotEmpty;
+      final bool includeBarcode =
+          showBarcode && barcodeData != null && barcodeData.trim().isNotEmpty;
+      if (context.mounted) {
         _showSnack(
           context,
           includeBarcode ? "Mencetak Barcode..." : "Mencetak Label Harga...",
           Colors.blue,
         );
+      }
 
-        final int paperMm = await getPaperWidthMm();
-        final profile = await CapabilityProfile.load();
-        final generator = Generator(
-          paperMm <= ThermalReceiptEncoder.paper58mm
-              ? PaperSize.mm58
-              : PaperSize.mm80,
-          profile,
-        );
-        List<int> bytes = [];
-        final currency = NumberFormat('#,##0', 'id_ID');
-        final bool isCompact = scale <= 0.88;
-        final PosTextSize priceWidth =
-            isCompact ? PosTextSize.size1 : PosTextSize.size2;
-        final PosTextSize priceHeight =
-            isCompact ? PosTextSize.size1 : PosTextSize.size2;
-        final int barHeight = (78 * ThermalReceiptEncoder.normalizePrintScale(scale))
-            .round()
-            .clamp(45, 110);
+      final int paperMm = paperWidthMm ?? await getPaperWidthMm();
+      final profile = await CapabilityProfile.load();
+      final generator = Generator(
+        paperMm <= ThermalReceiptEncoder.paper58mm
+            ? PaperSize.mm58
+            : PaperSize.mm80,
+        profile,
+      );
+      List<int> bytes = [];
+      final currency = NumberFormat('#,##0', 'id_ID');
+      final bool isCompact = scale <= 0.88;
+      final PosTextSize priceWidth =
+          isCompact ? PosTextSize.size1 : PosTextSize.size2;
+      final PosTextSize priceHeight =
+          isCompact ? PosTextSize.size1 : PosTextSize.size2;
+      final int barHeight = (78 * ThermalReceiptEncoder.normalizePrintScale(scale))
+          .round()
+          .clamp(45, 110);
 
+      bytes += generator.text(
+        productName,
+        styles: PosStyles(
+          align: PosAlign.center,
+          bold: true,
+          height: isCompact ? PosTextSize.size1 : PosTextSize.size2,
+        ),
+      );
+      bytes += generator.feed(1);
+
+      if (priceEcer > 0 && priceGrosir > 0) {
         bytes += generator.text(
-          productName,
+          "Rp ${currency.format(priceEcer)} / $unitEcer",
           styles: PosStyles(
             align: PosAlign.center,
             bold: true,
-            height: isCompact ? PosTextSize.size1 : PosTextSize.size2,
+            height: priceHeight,
+            width: priceWidth,
           ),
         );
+        bytes += generator.text(
+          "Rp ${currency.format(priceGrosir)} / $unitGrosir",
+          styles: PosStyles(
+            align: PosAlign.center,
+            bold: true,
+            height: priceHeight,
+            width: priceWidth,
+          ),
+        );
+      } else if (priceEcer > 0) {
+        bytes += generator.text(
+          "Rp ${currency.format(priceEcer)} / $unitEcer",
+          styles: PosStyles(
+            align: PosAlign.center,
+            bold: true,
+            height: priceHeight,
+            width: priceWidth,
+          ),
+        );
+      } else if (priceGrosir > 0) {
+        bytes += generator.text(
+          "Rp ${currency.format(priceGrosir)} / $unitGrosir",
+          styles: PosStyles(
+            align: PosAlign.center,
+            bold: true,
+            height: priceHeight,
+            width: priceWidth,
+          ),
+        );
+      }
+
+      if (includeBarcode) {
         bytes += generator.feed(1);
+        final String trimmedBarcode = barcodeData.trim();
+        final List<int> barData = trimmedBarcode.codeUnits;
+        bytes +=
+            generator.barcode(Barcode.code128(barData), height: barHeight);
+        bytes += generator.text(
+          trimmedBarcode,
+          styles: const PosStyles(align: PosAlign.center, bold: true),
+        );
+      }
 
-        if (priceEcer > 0 && priceGrosir > 0) {
-          bytes += generator.text(
-            "Rp ${currency.format(priceEcer)} / $unitEcer",
-            styles: PosStyles(
-              align: PosAlign.center,
-              bold: true,
-              height: priceHeight,
-              width: priceWidth,
-            ),
-          );
-          bytes += generator.text(
-            "Rp ${currency.format(priceGrosir)} / $unitGrosir",
-            styles: PosStyles(
-              align: PosAlign.center,
-              bold: true,
-              height: priceHeight,
-              width: priceWidth,
-            ),
-          );
-        } else if (priceEcer > 0) {
-          bytes += generator.text(
-            "Rp ${currency.format(priceEcer)} / $unitEcer",
-            styles: PosStyles(
-              align: PosAlign.center,
-              bold: true,
-              height: priceHeight,
-              width: priceWidth,
-            ),
-          );
-        } else if (priceGrosir > 0) {
-          bytes += generator.text(
-            "Rp ${currency.format(priceGrosir)} / $unitGrosir",
-            styles: PosStyles(
-              align: PosAlign.center,
-              bold: true,
-              height: priceHeight,
-              width: priceWidth,
-            ),
-          );
-        }
+      bytes += generator.feed(3);
 
-        if (includeBarcode) {
-          bytes += generator.feed(1);
-          final String trimmedBarcode = barcodeData.trim();
-          final List<int> barData = trimmedBarcode.codeUnits;
-          bytes +=
-              generator.barcode(Barcode.code128(barData), height: barHeight);
-          bytes += generator.text(
-            trimmedBarcode,
-            styles: const PosStyles(align: PosAlign.center, bold: true),
-          );
-        }
-
-        bytes += generator.feed(3);
-
-        await pbt.PrintBluetoothThermal.writeBytes(bytes);
+      final bool sent = await pbt.PrintBluetoothThermal.writeBytes(bytes);
+      if (!sent) {
+        throw Exception("Printer tidak merespons (koneksi terputus).");
+      }
+      if (context.mounted) {
         _showSnack(
           context,
           includeBarcode
@@ -1113,23 +1201,77 @@ class PrinterHelper {
           Colors.green,
         );
       }
+      return true;
     } catch (e) {
-      _showSnack(context, "Gagal Cetak Stiker: $e", Colors.red);
+      await _disconnectSafely();
+      if (context.mounted) {
+        _showSnack(context, "Gagal Cetak Stiker: $e", Colors.red);
+      }
+      return false;
     }
   }
 
   Future<void> _scanDevices(BuildContext context) async {
     _devices.clear();
+    final Set<String> seenMacs = <String>{};
     try {
       if (Platform.isIOS) {
-        var iosDevices = await pbt.PrintBluetoothThermal.pairedBluetooths;
-        for (var d in iosDevices) {
-          _devices.add(PrinterDevice(name: d.name.isNotEmpty ? d.name : "Unknown", mac: d.macAdress, rawDevice: d));
+        final iosDevices = await pbt.PrintBluetoothThermal.pairedBluetooths
+            .timeout(const Duration(seconds: 8), onTimeout: () => []);
+        for (final d in iosDevices) {
+          if (seenMacs.add(d.macAdress)) {
+            _devices.add(
+              PrinterDevice(
+                name: d.name.isNotEmpty ? d.name : "Unknown",
+                mac: d.macAdress,
+                rawDevice: d,
+              ),
+            );
+          }
         }
       } else {
-        var androidDevices = await _androidPrinter.getBondedDevices();
-        for (var d in androidDevices) {
-          _devices.add(PrinterDevice(name: d.name ?? "Unknown", mac: d.address ?? "", rawDevice: d));
+        try {
+          final androidDevices = await _androidPrinter
+              .getBondedDevices()
+              .timeout(const Duration(seconds: 5));
+          for (final d in androidDevices) {
+            final String mac = d.address ?? "";
+            if (mac.isNotEmpty && seenMacs.add(mac)) {
+              _devices.add(
+                PrinterDevice(
+                  name: d.name ?? "Unknown",
+                  mac: mac,
+                  rawDevice: d,
+                ),
+              );
+            }
+          }
+        } catch (e) {
+          debugPrint("Error getBondedDevices (akan fallback): $e");
+        }
+
+        // Fallback Android 12+: `blue_thermal_printer.getBondedDevices()` bisa hang/kosong
+        // jika izin lokasi ditolak; `print_bluetooth_thermal.pairedBluetooths` cukup BLUETOOTH_CONNECT.
+        if (_devices.isEmpty) {
+          try {
+            final fallbackDevices = await pbt
+                .PrintBluetoothThermal.pairedBluetooths
+                .timeout(const Duration(seconds: 5), onTimeout: () => []);
+            for (final d in fallbackDevices) {
+              if (d.macAdress.isNotEmpty && seenMacs.add(d.macAdress)) {
+                final String name = d.name.isNotEmpty ? d.name : "Unknown";
+                _devices.add(
+                  PrinterDevice(
+                    name: name,
+                    mac: d.macAdress,
+                    rawDevice: btp.BluetoothDevice(name, d.macAdress),
+                  ),
+                );
+              }
+            }
+          } catch (e) {
+            debugPrint("Error fallback pairedBluetooths: $e");
+          }
         }
       }
     } catch (e) {
@@ -1137,11 +1279,11 @@ class PrinterHelper {
     }
   }
 
-  Future<bool?> _showDeviceSelectionDialog(BuildContext context) async {
+  Future<PrinterDevice?> _showDeviceSelectionDialog(BuildContext context) async {
     int selectedPaperMm = await getPaperWidthMm();
-    if (!context.mounted) return false;
+    if (!context.mounted) return null;
 
-    return showDialog<bool>(
+    return showDialog<PrinterDevice>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) => AlertDialog(
@@ -1203,10 +1345,7 @@ class PrinterHelper {
                         leading: const Icon(Icons.print, color: Colors.blue),
                         title: Text(_devices[i].name),
                         subtitle: Text(_devices[i].mac),
-                        onTap: () async {
-                          Navigator.pop(ctx, true);
-                          await _connectToDevice(context, _devices[i]);
-                        },
+                        onTap: () => Navigator.pop(ctx, _devices[i]),
                       );
                     },
                   ),
@@ -1216,7 +1355,7 @@ class PrinterHelper {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
+              onPressed: () => Navigator.pop(ctx, null),
               child: const Text("Batal"),
             ),
           ],
@@ -1225,26 +1364,66 @@ class PrinterHelper {
     );
   }
 
-  Future<void> _connectToDevice(BuildContext context, PrinterDevice device) async {
+  Future<bool> _connectToDevice(
+    BuildContext context,
+    PrinterDevice device,
+  ) async {
     try {
-      _showSnack(context, "Menyambungkan ke printer...", Colors.blue);
+      if (context.mounted) {
+        _showSnack(context, "Menyambungkan ke ${device.name}...", Colors.blue);
+      }
       await _disconnectSafely();
       bool status = false;
 
       if (Platform.isIOS) {
-        status = await pbt.PrintBluetoothThermal.connect(macPrinterAddress: device.mac);
+        status = await pbt.PrintBluetoothThermal.connect(
+          macPrinterAddress: device.mac,
+        ).timeout(const Duration(seconds: 10), onTimeout: () => false);
+        if (status) {
+          // Tunggu CoreBluetooth menemukan karakteristik write BLE sebelum cetak dimulai.
+          await Future.delayed(const Duration(milliseconds: 700));
+          status = await pbt.PrintBluetoothThermal.connectionStatus;
+        }
       } else {
-        await _androidPrinter.connect(device.rawDevice as btp.BluetoothDevice);
+        final btp.BluetoothDevice btDevice =
+            device.rawDevice is btp.BluetoothDevice
+                ? device.rawDevice as btp.BluetoothDevice
+                : btp.BluetoothDevice(device.name, device.mac);
+        await _androidPrinter.connect(btDevice).timeout(
+          const Duration(seconds: 10),
+        );
         status = await _androidPrinter.isConnected ?? false;
+        if (!status) {
+          await Future.delayed(const Duration(milliseconds: 250));
+          status = await _androidPrinter.isConnected ?? false;
+        }
+        if (status) {
+          // Beri jeda singkat agar socket RFCOMM & buffer printer siap menerima raster.
+          await Future.delayed(const Duration(milliseconds: 250));
+        }
       }
 
       if (status) {
-        _showSnack(context, "Terhubung ke ${device.name}", Colors.green);
+        if (context.mounted) {
+          _showSnack(context, "Terhubung ke ${device.name}", Colors.green);
+        }
+        return true;
       } else {
-        _showSnack(context, "Gagal konek ke printer. Pastikan menyala!", Colors.red);
+        if (context.mounted) {
+          _showSnack(
+            context,
+            "Gagal konek ke ${device.name}. Pastikan printer menyala & tidak dipakai perangkat lain!",
+            Colors.red,
+          );
+        }
+        return false;
       }
     } catch (e) {
-      _showSnack(context, "Error Konek: $e", Colors.red);
+      await _disconnectSafely();
+      if (context.mounted) {
+        _showSnack(context, "Gagal konek ke printer: $e", Colors.red);
+      }
+      return false;
     }
   }
 
@@ -1260,7 +1439,7 @@ class PrinterHelper {
         Permission.location,
       ].request();
 
-      if (statuses[Permission.bluetoothConnect] == PermissionStatus.granted || 
+      if (statuses[Permission.bluetoothConnect] == PermissionStatus.granted ||
           statuses[Permission.bluetooth] == PermissionStatus.granted) {
         return true;
       }
@@ -1269,6 +1448,7 @@ class PrinterHelper {
   }
 
   void _showSnack(BuildContext context, String msg, Color color) {
+    if (!context.mounted) return;
     AppNotificationType type = AppNotificationType.info;
     if (color == Colors.green) type = AppNotificationType.success;
     if (color == Colors.red) type = AppNotificationType.error;

@@ -669,6 +669,80 @@ void main() {
       expect(find.text('Semen Padang'), findsOneWidget);
       expect(find.byType(BarcodeWidget), findsNothing);
       expect(find.text('CETAK LABEL HARGA'), findsOneWidget);
+      expect(find.text('Ganti Printer'), findsOneWidget);
+    });
+
+    test('PrinterHelper awaits Bluetooth connection BEFORE printing (no Navigator.pop race condition)', () {
+      final printerSrc =
+          File('lib/helpers/printer_helper.dart').readAsStringSync();
+      final barcodeSrc =
+          File('lib/screens/product_barcode_screen.dart').readAsStringSync();
+
+      // Dialog harus mengembalikan PrinterDevice? dan TIDAK pernah memanggil _connectToDevice di dalam onTap setelah Navigator.pop
+      expect(
+        printerSrc.contains('Future<PrinterDevice?> _showDeviceSelectionDialog'),
+        isTrue,
+        reason: '_showDeviceSelectionDialog must return Future<PrinterDevice?> so caller awaits _connectToDevice before printing.',
+      );
+      expect(
+        RegExp(r'Navigator\.pop\([^)]*\);\s*await\s+_connectToDevice')
+            .hasMatch(printerSrc),
+        isFalse,
+        reason: 'Calling _connectToDevice after Navigator.pop causes Bluetooth connect race condition and skips writeBytes!',
+      );
+      expect(
+        printerSrc.contains('Future<bool> _ensureConnected'),
+        isTrue,
+      );
+      expect(
+        printerSrc.contains('Future<bool> printReceiptImage'),
+        isTrue,
+      );
+      // ProductBarcodeScreen tidak boleh memunculkan notifikasi sukses palsu secara unconditional
+      expect(
+        barcodeSrc.contains('Perintah Cetak Dikirim ke Printer!'),
+        isFalse,
+        reason: 'ProductBarcodeScreen must not fire an unconditional fake-success toast when printing is skipped or fails.',
+      );
+    });
+
+    test('short Name+Price label sticker PNG encodes cleanly to valid ESC/POS raster with non-zero dots', () {
+      // Simulasi stiker label harga pendek (tanpa barcode, 576x110px untuk 80mm)
+      final pngBytes = _makePng(
+        576,
+        110,
+        draw: (canvas) {
+          // Simulasi teks nama & harga hitam pekat di tengah label putih
+          img.fillRect(
+            canvas,
+            x1: 120,
+            y1: 20,
+            x2: 456,
+            y2: 45,
+            color: img.ColorRgba8(0, 0, 0, 255),
+          );
+          img.fillRect(
+            canvas,
+            x1: 90,
+            y1: 58,
+            x2: 486,
+            y2: 90,
+            color: img.ColorRgba8(0, 0, 0, 255),
+          );
+        },
+      );
+
+      final escPos = ThermalReceiptEncoder.encodeEscPosRaster(
+        pngBytes,
+        targetWidthDots: ThermalReceiptEncoder.dots80mm,
+      );
+      final parsed = _parseEscPosStream(escPos);
+      expect(parsed.startsWithResetAlignZeroSpacing, isTrue);
+      expect(parsed.endsWithRestoreSpacingAndFeed, isTrue);
+      expect(parsed.bands.length, 1);
+      expect(parsed.bands.first.widthBytes, 72);
+      expect(parsed.bands.first.rows, 110);
+      expect(parsed.bands.first.data.any((b) => b != 0), isTrue);
     });
   });
 }

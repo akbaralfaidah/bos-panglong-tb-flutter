@@ -72,6 +72,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
       return await PrinterHelper.captureBoundaryPng(
         _printKey,
         forPrint: true,
+        paperWidthMm: _paperWidthMm,
       );
     } catch (e) {
       debugPrint('Generate barcode PNG error: $e');
@@ -79,7 +80,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
     }
   }
 
-  Future<void> _printBarcode() async {
+  Future<void> _printBarcode({bool forceSelectDevice = false}) async {
     setState(() => _isPrinting = true);
     await Future.delayed(const Duration(milliseconds: 120));
     try {
@@ -146,6 +147,8 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
           unitGrosir: unitGrosir,
           scale: _barcodeScale,
           showBarcode: includeBarcode,
+          paperWidthMm: _paperWidthMm,
+          forceSelectDevice: forceSelectDevice,
         );
       } else {
         Uint8List? pngBytes = await _generateImageBytes();
@@ -153,14 +156,12 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
           throw Exception("Gagal memproses gambar stiker");
         }
         if (!mounted) return;
-        await printer.printReceiptImage(context, pngBytes);
-      }
-
-      if (mounted && Platform.isAndroid) {
-        AppNotification.show(
+        await printer.printReceiptImage(
           context,
-          message: "Perintah Cetak Dikirim ke Printer!",
-          type: AppNotificationType.success,
+          pngBytes,
+          paperWidthMm: _paperWidthMm,
+          forceSelectDevice: forceSelectDevice,
+          jobLabel: includeBarcode ? "Barcode" : "Label Harga",
         );
       }
     } catch (e) {
@@ -535,12 +536,12 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             "Besar-Kecil Stiker & Huruf",
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13.5,
-                              color: AppColors.primaryNavy,
+                              color: AppColors.primaryInk,
                             ),
                           ),
                           Container(
@@ -609,38 +610,76 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
 
                 const SizedBox(height: 22),
 
-                SizedBox(
-                  width: double.infinity,
-                  height: 55,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryNavy,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
+                Row(
+                  children: [
+                    SizedBox(
+                      height: 55,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primaryInk,
+                          side: BorderSide(
+                            color: AppColors.menuBlueBorder,
+                            width: 1.4,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                        onPressed:
+                            (_isPrinting || (_showBarcode && !hasBarcodeCode))
+                                ? null
+                                : () => _printBarcode(forceSelectDevice: true),
+                        icon: const Icon(
+                          Icons.bluetooth_searching_rounded,
+                          size: 19,
+                        ),
+                        label: const Text(
+                          "Ganti Printer",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
                       ),
                     ),
-                    onPressed: (_isPrinting || (_showBarcode && !hasBarcodeCode))
-                        ? null
-                        : _printBarcode,
-                    icon: _isPrinting
-                        ? DepotLoadingIndicator.compact(
-                            size: 22,
-                            color: Colors.white,
-                          )
-                        : const Icon(Icons.print, color: Colors.white),
-                    label: Text(
-                      _isPrinting
-                          ? "MEMPROSES..."
-                          : (_showBarcode
-                              ? "CETAK BARCODE"
-                              : "CETAK LABEL HARGA"),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: 55,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryNavy,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                          ),
+                          onPressed:
+                              (_isPrinting || (_showBarcode && !hasBarcodeCode))
+                                  ? null
+                                  : () => _printBarcode(),
+                          icon: _isPrinting
+                              ? DepotLoadingIndicator.compact(
+                                  size: 22,
+                                  color: Colors.white,
+                                )
+                              : const Icon(Icons.print, color: Colors.white),
+                          label: Text(
+                            _isPrinting
+                                ? "MEMPROSES..."
+                                : (_showBarcode
+                                    ? "CETAK BARCODE"
+                                    : "CETAK LABEL HARGA"),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),
