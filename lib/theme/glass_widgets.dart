@@ -29,6 +29,7 @@ class ResponsiveLayout {
   }) {
     if (!isTablet(context)) return child;
     return Center(
+      heightFactor: 1.0,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: child,
@@ -149,6 +150,8 @@ class GlassDock extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double topRadius;
   final double blur;
+  final bool safeAreaBottom;
+  final double tabletMaxWidth;
 
   const GlassDock({
     super.key,
@@ -156,6 +159,8 @@ class GlassDock extends StatelessWidget {
     this.padding = const EdgeInsets.fromLTRB(16, 13, 16, 13),
     this.topRadius = 24,
     this.blur = 14,
+    this.safeAreaBottom = true,
+    this.tabletMaxWidth = 860,
   });
 
   @override
@@ -167,11 +172,14 @@ class GlassDock extends StatelessWidget {
 
     return SafeArea(
       top: false,
+      bottom: safeAreaBottom,
       child: Align(
         alignment: Alignment.bottomCenter,
         heightFactor: 1.0,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: tablet ? 860 : double.infinity),
+          constraints: BoxConstraints(
+            maxWidth: tablet ? tabletMaxWidth : double.infinity,
+          ),
           child: RepaintBoundary(
             child: Container(
               margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),

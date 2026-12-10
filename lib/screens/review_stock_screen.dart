@@ -24,8 +24,12 @@ class ReviewStockScreen extends StatefulWidget {
 }
 
 class _ReviewStockScreenState extends State<ReviewStockScreen> {
-  final BulkStockController _bulkController = BulkStockController();
-  final ProductController _productController = ProductController();
+  BulkStockController? _bulkControllerCache;
+  ProductController? _productControllerCache;
+  BulkStockController get _bulkController =>
+      _bulkControllerCache ??= BulkStockController();
+  ProductController get _productController =>
+      _productControllerCache ??= ProductController();
 
   late List<StockCartItem> _items;
   bool _isLoading = false;
@@ -2408,206 +2412,198 @@ class _ReviewStockScreenState extends State<ReviewStockScreen> {
             curve: Curves.easeOut,
             padding: EdgeInsets.only(bottom: keyboardInset),
             child: GlassDock(
+              safeAreaBottom: !isKeyboardOpen,
+              tabletMaxWidth: 920,
               padding: EdgeInsets.fromLTRB(
                 16,
                 isKeyboardOpen ? 10 : 14,
                 16,
                 isKeyboardOpen ? 10 : 14,
               ),
-              child: SafeArea(
-                top: false,
-                bottom: !isKeyboardOpen,
-                child: ResponsiveLayout.constrained(
-                  context: context,
-                  maxWidth: 920,
-                  child: isKeyboardOpen
-                      ? Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _ongkirApplied
-                                        ? "Total (+Ongkir)"
-                                        : "Total Modal",
-                                    style: TextStyle(
-                                      color: AppColors.textGrey,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      _formatRp(_totalExpense),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 16,
-                                        color: AppColors.statusRed,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: AppColors.menuBlueBg,
-                                side: BorderSide(color: AppColors.menuBlueBorder),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 10,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              onPressed: _dismissKeyboard,
-                              icon: const Icon(
-                                Icons.keyboard_hide_rounded,
-                                size: 17,
-                                color: AppColors.menuBlueIcon,
-                              ),
-                              label: const Text(
-                                "Tutup",
+              child: isKeyboardOpen
+                  ? Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _ongkirApplied
+                                    ? "Total (+Ongkir)"
+                                    : "Total Modal",
                                 style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.menuBlueIcon,
+                                  color: AppColors.textGrey,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryNavy,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 10,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                elevation: 0,
-                              ),
-                              onPressed: _isLoading || _items.isEmpty
-                                  ? null
-                                  : _processSaveStock,
-                              icon: const Icon(
-                                Icons.print_rounded,
-                                color: AppColors.accentGold,
-                                size: 17,
-                              ),
-                              label: const Text(
-                                "SIMPAN",
-                                style: TextStyle(
-                                  color: AppColors.accentGold,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_ongkirApplied &&
-                                _appliedAllocation != null) ...[
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    "Harga Barang + Ongkir:",
-                                    style: TextStyle(
-                                      color: AppColors.textGrey,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    "${_formatRp(_totalOriginalExpense)} + ${_formatRp(_appliedAllocation!.totalAllocatedShipping)}",
-                                    style: TextStyle(
-                                      color: AppColors.textDark,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                            ],
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  _ongkirApplied
-                                      ? "Total (Termasuk Ongkir):"
-                                      : "Total Uang Keluar:",
-                                  style: TextStyle(
-                                    color: AppColors.textGrey,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
                                   _formatRp(_totalExpense),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w900,
-                                    fontSize: 20,
+                                    fontSize: 16,
                                     color: AppColors.statusRed,
                                   ),
                                 ),
-                              ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: AppColors.menuBlueBg,
+                            side: BorderSide(color: AppColors.menuBlueBorder),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 10,
                             ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primaryNavy,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                  elevation: 4,
-                                  shadowColor: AppColors.primaryNavy
-                                      .withValues(alpha: 0.35),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _dismissKeyboard,
+                          icon: const Icon(
+                            Icons.keyboard_hide_rounded,
+                            size: 17,
+                            color: AppColors.menuBlueIcon,
+                          ),
+                          label: const Text(
+                            "Tutup",
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.menuBlueIcon,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryNavy,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          onPressed: _isLoading || _items.isEmpty
+                              ? null
+                              : _processSaveStock,
+                          icon: const Icon(
+                            Icons.print_rounded,
+                            color: AppColors.accentGold,
+                            size: 17,
+                          ),
+                          label: const Text(
+                            "SIMPAN",
+                            style: TextStyle(
+                              color: AppColors.accentGold,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_ongkirApplied && _appliedAllocation != null) ...[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                "Harga Barang + Ongkir:",
+                                style: TextStyle(
+                                  color: AppColors.textGrey,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                onPressed: _isLoading || _items.isEmpty
-                                    ? null
-                                    : _processSaveStock,
-                                icon: _isLoading
-                                    ? DepotLoadingIndicator.compact(
-                                        size: 20,
-                                        color: AppColors.accentGold,
-                                      )
-                                    : const Icon(
-                                        Icons.print,
-                                        color: AppColors.accentGold,
-                                      ),
-                                label: Text(
-                                  _isLoading
-                                      ? "MEMPROSES..."
-                                      : "SIMPAN & BUAT BUKTI MASUK",
-                                  style: const TextStyle(
-                                    color: AppColors.accentGold,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                    letterSpacing: 0.8,
-                                  ),
+                              ),
+                              Text(
+                                "${_formatRp(_totalOriginalExpense)} + ${_formatRp(_appliedAllocation!.totalAllocatedShipping)}",
+                                style: TextStyle(
+                                  color: AppColors.textDark,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                 ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              _ongkirApplied
+                                  ? "Total (Termasuk Ongkir):"
+                                  : "Total Uang Keluar:",
+                              style: TextStyle(
+                                color: AppColors.textGrey,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              _formatRp(_totalExpense),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 20,
+                                color: AppColors.statusRed,
                               ),
                             ),
                           ],
                         ),
-                ),
-              ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryNavy,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              elevation: 4,
+                              shadowColor: AppColors.primaryNavy
+                                  .withValues(alpha: 0.35),
+                            ),
+                            onPressed: _isLoading || _items.isEmpty
+                                ? null
+                                : _processSaveStock,
+                            icon: _isLoading
+                                ? DepotLoadingIndicator.compact(
+                                    size: 20,
+                                    color: AppColors.accentGold,
+                                  )
+                                : const Icon(
+                                    Icons.print,
+                                    color: AppColors.accentGold,
+                                  ),
+                            label: Text(
+                              _isLoading
+                                  ? "MEMPROSES..."
+                                  : "SIMPAN & BUAT BUKTI MASUK",
+                              style: const TextStyle(
+                                color: AppColors.accentGold,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),
