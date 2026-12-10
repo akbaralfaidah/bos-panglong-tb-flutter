@@ -643,7 +643,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(BarcodeWidget), findsNothing);
-      expect(find.text('Seng Gelombang'), findsOneWidget);
+      expect(find.text('Seng Gelombang'), findsAtLeastNWidgets(1));
       expect(find.text('CETAK LABEL HARGA'), findsOneWidget);
       expect(await PrinterHelper.getShowBarcodeOnSticker(), isFalse);
 
@@ -666,10 +666,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Semen Padang'), findsOneWidget);
+      expect(find.text('Semen Padang'), findsAtLeastNWidgets(1));
       expect(find.byType(BarcodeWidget), findsNothing);
       expect(find.text('CETAK LABEL HARGA'), findsOneWidget);
       expect(find.text('Ganti Printer'), findsOneWidget);
+      expect(find.text('Ketebalan Tulisan'), findsOneWidget);
+      expect(find.text('Ekstra Tebal'), findsOneWidget);
+
+      // Tap Ekstra Tebal -> tersimpan di SharedPreferences
+      await tester.ensureVisible(find.text('Ekstra Tebal'));
+      await tester.tap(find.text('Ekstra Tebal'));
+      await tester.pumpAndSettle();
+      expect(
+        await PrinterHelper.getPrintBoldness(),
+        ThermalPrintBoldness.extraBold,
+      );
     });
 
     test('PrinterHelper awaits Bluetooth connection BEFORE printing (no Navigator.pop race condition)', () {
@@ -743,6 +754,69 @@ void main() {
       expect(parsed.bands.first.widthBytes, 72);
       expect(parsed.bands.first.rows, 110);
       expect(parsed.bands.first.data.any((b) => b != 0), isTrue);
+    });
+
+    test('ThermalPrintBoldness & boldDilate thicken 1px strokes by +1 dot without dilating barcodes', () async {
+      SharedPreferences.setMockInitialValues({});
+      // Default boldness adalah Tebal (bold) agar cetakan thermal jelas sejak awal
+      expect(await PrinterHelper.getPrintBoldness(), ThermalPrintBoldness.bold);
+
+      await PrinterHelper.setPrintBoldness(ThermalPrintBoldness.extraBold);
+      expect(
+        await PrinterHelper.getPrintBoldness(),
+        ThermalPrintBoldness.extraBold,
+      );
+
+      // Barcode tidak pernah didilasi supaya tetap mudah discan; label tanpa barcode boleh dilasi
+      expect(
+        ThermalReceiptEncoder.shouldDilateRaster(
+          ThermalPrintBoldness.extraBold,
+          hasBarcode: true,
+        ),
+        isFalse,
+      );
+      expect(
+        ThermalReceiptEncoder.shouldDilateRaster(
+          ThermalPrintBoldness.extraBold,
+          hasBarcode: false,
+        ),
+        isTrue,
+      );
+      expect(
+        ThermalReceiptEncoder.strokeWidthForBoldness(
+          ThermalPrintBoldness.extraBold,
+          isPrice: true,
+        ),
+        greaterThan(
+          ThermalReceiptEncoder.strokeWidthForBoldness(
+            ThermalPrintBoldness.bold,
+            isPrice: true,
+          ),
+        ),
+      );
+
+      // Uji dilasi 1-dot horizontal: piksel tunggal di x=24 (0x80) menjadi 2 dot (x=24 & x=25 -> 0xC0)
+      final dotPng = _makePng(576, 16, draw: (c) {
+        c.setPixelRgba(24, 8, 0, 0, 0, 255);
+      });
+      final normalParsed = _parseEscPosStream(
+        ThermalReceiptEncoder.encodeEscPosRaster(
+          dotPng,
+          targetWidthDots: 576,
+          boldDilate: false,
+        ),
+      );
+      final boldParsed = _parseEscPosStream(
+        ThermalReceiptEncoder.encodeEscPosRaster(
+          dotPng,
+          targetWidthDots: 576,
+          boldDilate: true,
+        ),
+      );
+      expect(normalParsed.bands.first.data[8 * 72 + 3], 0x80);
+      expect(boldParsed.bands.first.data[8 * 72 + 3], 0xC0);
+      // Tidak boleh merembet ke byte berikutnya
+      expect(boldParsed.bands.first.data[8 * 72 + 4], 0x00);
     });
   });
 }

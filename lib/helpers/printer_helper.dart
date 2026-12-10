@@ -42,6 +42,7 @@ class PrinterHelper {
   static const String _prefBarcodeScaleKey = 'printer_barcode_scale';
   static const String _prefShowBarcodeOnStickerKey =
       'printer_show_barcode_on_sticker';
+  static const String _prefPrintBoldnessKey = 'printer_print_boldness';
 
   final btp.BlueThermalPrinter _androidPrinter = btp.BlueThermalPrinter.instance;
   final List<PrinterDevice> _devices = [];
@@ -158,6 +159,23 @@ class PrinterHelper {
   static Future<void> setShowBarcodeOnSticker(bool show) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefShowBarcodeOnStickerKey, show);
+  }
+
+  /// Membaca level ketebalan tulisan cetak thermal (default: [ThermalPrintBoldness.bold]).
+  static Future<ThermalPrintBoldness> getPrintBoldness() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return ThermalReceiptEncoder.boldnessFromIndex(
+        prefs.getInt(_prefPrintBoldnessKey),
+      );
+    } catch (_) {}
+    return ThermalPrintBoldness.bold;
+  }
+
+  /// Menyimpan level ketebalan tulisan cetak thermal (`normal` / `bold` / `extraBold`).
+  static Future<void> setPrintBoldness(ThermalPrintBoldness boldness) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_prefPrintBoldnessKey, boldness.index);
   }
 
   /// Menampilkan pilihan ukuran cetak nota SETIAP KALI user menekan tombol Cetak Nota,
@@ -691,6 +709,8 @@ class PrinterHelper {
     int? paperWidthMm,
     bool forceSelectDevice = false,
     String jobLabel = "Struk",
+    int? luminanceThreshold,
+    bool? boldDilate,
   }) async {
     final bool ready = await _ensureConnected(
       context,
@@ -705,13 +725,20 @@ class PrinterHelper {
 
       final int paperMm = paperWidthMm ?? await getPaperWidthMm();
       final int targetDots = ThermalReceiptEncoder.dotsForPaperMm(paperMm);
+      final ThermalPrintBoldness savedBoldness = await getPrintBoldness();
+      final int resolvedThreshold = luminanceThreshold ??
+          ThermalReceiptEncoder.thresholdForBoldness(savedBoldness);
+      final bool resolvedBoldDilate =
+          boldDilate ?? (savedBoldness == ThermalPrintBoldness.extraBold);
 
       if (Platform.isAndroid) {
         // Encode ESC/POS GS v 0 band-sliced dengan ukuran dot persis (576px/80mm atau 384px/58mm),
-        // ESC @ reset, background putih solid, dan chunking Bluetooth SPP yang stabil di HP & Tablet.
+        // ESC @ reset, background putih solid, kontras tinggi & chunking Bluetooth SPP yang stabil.
         final Uint8List escPosBytes = ThermalReceiptEncoder.encodeEscPosRaster(
           imageBytes,
           targetWidthDots: targetDots,
+          threshold: resolvedThreshold,
+          boldDilate: resolvedBoldDilate,
         );
         final List<Uint8List> chunks =
             ThermalReceiptEncoder.splitIntoChunks(escPosBytes);
@@ -795,6 +822,7 @@ class PrinterHelper {
       }
 
       final int resolvedPaperMm = paperWidthMm ?? await getPaperWidthMm();
+      final ThermalPrintBoldness savedBoldness = await getPrintBoldness();
       final PaperSize paperSize =
           resolvedPaperMm <= ThermalReceiptEncoder.paper58mm
               ? PaperSize.mm58
@@ -802,6 +830,10 @@ class PrinterHelper {
       final profile = await CapabilityProfile.load();
       final generator = Generator(paperSize, profile);
       List<int> bytes = [];
+      if (savedBoldness != ThermalPrintBoldness.normal) {
+        // ESC G 1: Double-strike mode standar ESC/POS agar teks thermal iOS lebih hitam & jelas
+        bytes += const <int>[0x1B, 0x47, 0x01];
+      }
       final currency = NumberFormat('#,##0', 'id_ID');
 
       // 🔥 LOGIKA CETAK LOGO MINI UNTUK iOS 🔥
@@ -932,6 +964,9 @@ class PrinterHelper {
       bytes += generator.text("tidak dapat ditukar/dikembalikan.", styles: const PosStyles(align: PosAlign.center, bold: true));
       bytes += generator.feed(1);
       bytes += generator.text("~ Terima Kasih ~", styles: const PosStyles(align: PosAlign.center, bold: true));
+      if (savedBoldness != ThermalPrintBoldness.normal) {
+        bytes += const <int>[0x1B, 0x47, 0x00];
+      }
       bytes += generator.feed(3);
 
       final bool sent = await pbt.PrintBluetoothThermal.writeBytes(bytes);
@@ -978,6 +1013,7 @@ class PrinterHelper {
       }
 
       final int resolvedPaperMm = paperWidthMm ?? await getPaperWidthMm();
+      final ThermalPrintBoldness savedBoldness = await getPrintBoldness();
       final PaperSize paperSize =
           resolvedPaperMm <= ThermalReceiptEncoder.paper58mm
               ? PaperSize.mm58
@@ -985,6 +1021,10 @@ class PrinterHelper {
       final profile = await CapabilityProfile.load();
       final generator = Generator(paperSize, profile);
       List<int> bytes = [];
+      if (savedBoldness != ThermalPrintBoldness.normal) {
+        // ESC G 1: Double-strike mode standar ESC/POS agar teks thermal iOS lebih hitam & jelas
+        bytes += const <int>[0x1B, 0x47, 0x01];
+      }
       final currency = NumberFormat('#,##0', 'id_ID');
 
       // 🔥 LOGIKA CETAK LOGO MINI UNTUK iOS 🔥
@@ -1055,6 +1095,9 @@ class PrinterHelper {
         PosColumn(text: "TOTAL UANG", width: 6, styles: const PosStyles(bold: true, height: PosTextSize.size2)),
         PosColumn(text: "Rp ${currency.format(totalExpense)}", width: 6, styles: const PosStyles(align: PosAlign.right, bold: true, height: PosTextSize.size2)),
       ]);
+      if (savedBoldness != ThermalPrintBoldness.normal) {
+        bytes += const <int>[0x1B, 0x47, 0x00];
+      }
       bytes += generator.feed(2);
 
       final bool sent = await pbt.PrintBluetoothThermal.writeBytes(bytes);
@@ -1086,6 +1129,7 @@ class PrinterHelper {
     bool showBarcode = true,
     int? paperWidthMm,
     bool forceSelectDevice = false,
+    ThermalPrintBoldness? boldness,
   }) async {
     final bool ready = await _ensureConnected(
       context,
@@ -1105,6 +1149,8 @@ class PrinterHelper {
       }
 
       final int paperMm = paperWidthMm ?? await getPaperWidthMm();
+      final ThermalPrintBoldness resolvedBoldness =
+          boldness ?? await getPrintBoldness();
       final profile = await CapabilityProfile.load();
       final generator = Generator(
         paperMm <= ThermalReceiptEncoder.paper58mm
@@ -1119,15 +1165,25 @@ class PrinterHelper {
           isCompact ? PosTextSize.size1 : PosTextSize.size2;
       final PosTextSize priceHeight =
           isCompact ? PosTextSize.size1 : PosTextSize.size2;
+      final PosTextSize titleWidth =
+          (resolvedBoldness == ThermalPrintBoldness.extraBold && !isCompact)
+              ? PosTextSize.size2
+              : PosTextSize.size1;
       final int barHeight = (78 * ThermalReceiptEncoder.normalizePrintScale(scale))
           .round()
           .clamp(45, 110);
+
+      if (resolvedBoldness != ThermalPrintBoldness.normal) {
+        // ESC G 1: Double-strike mode standar ESC/POS agar huruf nama & harga tercetak hitam tebal
+        bytes += const <int>[0x1B, 0x47, 0x01];
+      }
 
       bytes += generator.text(
         productName,
         styles: PosStyles(
           align: PosAlign.center,
           bold: true,
+          width: titleWidth,
           height: isCompact ? PosTextSize.size1 : PosTextSize.size2,
         ),
       );
@@ -1172,6 +1228,11 @@ class PrinterHelper {
             width: priceWidth,
           ),
         );
+      }
+
+      if (resolvedBoldness != ThermalPrintBoldness.normal) {
+        // Matikan double-strike sebelum barcode agar garis barcode tetap tajam terbaca scanner
+        bytes += const <int>[0x1B, 0x47, 0x00];
       }
 
       if (includeBarcode) {

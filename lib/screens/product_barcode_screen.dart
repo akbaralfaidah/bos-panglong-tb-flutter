@@ -25,6 +25,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
   int _paperWidthMm = ThermalReceiptEncoder.paper80mm;
   double _barcodeScale = 1.0;
   bool _showBarcode = true;
+  ThermalPrintBoldness _boldness = ThermalPrintBoldness.bold;
 
   @override
   void initState() {
@@ -36,17 +37,24 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
     final paperMm = await PrinterHelper.getPaperWidthMm();
     final scale = await PrinterHelper.getBarcodeScale();
     final showBarcode = await PrinterHelper.getShowBarcodeOnSticker();
+    final boldness = await PrinterHelper.getPrintBoldness();
     if (!mounted) return;
     setState(() {
       _paperWidthMm = paperMm;
       _barcodeScale = scale;
       _showBarcode = showBarcode;
+      _boldness = boldness;
     });
   }
 
   Future<void> _setShowBarcode(bool show) async {
     setState(() => _showBarcode = show);
     await PrinterHelper.setShowBarcodeOnSticker(show);
+  }
+
+  Future<void> _setBoldness(ThermalPrintBoldness boldness) async {
+    setState(() => _boldness = boldness);
+    await PrinterHelper.setPrintBoldness(boldness);
   }
 
   Future<void> _setPaperWidth(int paperMm) async {
@@ -149,6 +157,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
           showBarcode: includeBarcode,
           paperWidthMm: _paperWidthMm,
           forceSelectDevice: forceSelectDevice,
+          boldness: _boldness,
         );
       } else {
         Uint8List? pngBytes = await _generateImageBytes();
@@ -162,6 +171,12 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
           paperWidthMm: _paperWidthMm,
           forceSelectDevice: forceSelectDevice,
           jobLabel: includeBarcode ? "Barcode" : "Label Harga",
+          luminanceThreshold:
+              ThermalReceiptEncoder.thresholdForBoldness(_boldness),
+          boldDilate: ThermalReceiptEncoder.shouldDilateRaster(
+            _boldness,
+            hasBarcode: includeBarcode,
+          ),
         );
       }
     } catch (e) {
@@ -177,16 +192,79 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
     }
   }
 
+  /// Merender teks thermal ekstra tegas menggunakan `FontWeight.w900` + stroke vektor hitam
+  /// sehingga huruf tetap tebal & jelas di kertas thermal meski font bawaan HP tidak punya bobot w900.
+  Widget _buildThermalText(
+    String text, {
+    required double fontSize,
+    required bool isPrice,
+    TextAlign textAlign = TextAlign.center,
+    int? maxLines,
+    TextOverflow? overflow,
+    double letterSpacing = 0.25,
+  }) {
+    final double strokeWidth = ThermalReceiptEncoder.strokeWidthForBoldness(
+      _boldness,
+      isPrice: isPrice,
+    );
+    final TextStyle baseStyle = TextStyle(
+      fontSize: fontSize,
+      fontWeight: FontWeight.w900,
+      letterSpacing: letterSpacing,
+      height: 1.15,
+    );
+
+    if (strokeWidth <= 0.01) {
+      return Text(
+        text,
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: overflow,
+        style: baseStyle.copyWith(color: Colors.black),
+      );
+    }
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            text,
+            textAlign: textAlign,
+            maxLines: maxLines,
+            overflow: overflow,
+            style: baseStyle.copyWith(
+              foreground: Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = strokeWidth
+                ..strokeJoin = StrokeJoin.round
+                ..strokeCap = StrokeCap.round
+                ..color = Colors.black,
+            ),
+          ),
+        ),
+        Text(
+          text,
+          textAlign: textAlign,
+          maxLines: maxLines,
+          overflow: overflow,
+          style: baseStyle.copyWith(color: Colors.black),
+        ),
+      ],
+    );
+  }
+
   Widget _buildPriceLine(String text, double fontSize) {
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text(
-        text,
-        maxLines: 1,
-        style: TextStyle(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+        child: _buildThermalText(
+          text,
           fontSize: fontSize,
-          fontWeight: FontWeight.w900,
-          color: Colors.black,
+          isPrice: true,
+          maxLines: 1,
+          letterSpacing: 0.35,
         ),
       ),
     );
@@ -314,15 +392,15 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                displayName,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                child: _buildThermalText(
+                                  displayName,
                                   fontSize: metrics.titleFontSize,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black,
+                                  isPrice: false,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -360,8 +438,8 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                                   height: metrics.barcodeHeight,
                                   style: TextStyle(
                                     fontSize: metrics.codeFontSize,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1.2,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.4,
                                     color: Colors.black,
                                   ),
                                 ),
@@ -603,6 +681,76 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
                         activeColor: AppColors.primaryNavy,
                         label: "$scalePct%",
                         onChanged: (val) => _setScale(val),
+                      ),
+
+                      const Divider(height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            "Ketebalan Tulisan",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                              color: AppColors.primaryInk,
+                            ),
+                          ),
+                          Text(
+                            _boldness == ThermalPrintBoldness.extraBold
+                                ? "Paling Hitam"
+                                : _boldness == ThermalPrintBoldness.bold
+                                    ? "Jelas & Tegas"
+                                    : "Standar",
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textGrey,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ChoiceChip(
+                              selectedColor: AppColors.menuBlueBg,
+                              checkmarkColor: AppColors.primaryNavy,
+                              label: const Center(child: Text("Normal")),
+                              selected: _boldness == ThermalPrintBoldness.normal,
+                              onSelected: (v) {
+                                if (v) _setBoldness(ThermalPrintBoldness.normal);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ChoiceChip(
+                              selectedColor: AppColors.menuBlueBg,
+                              checkmarkColor: AppColors.primaryNavy,
+                              label: const Center(child: Text("Tebal")),
+                              selected: _boldness == ThermalPrintBoldness.bold,
+                              onSelected: (v) {
+                                if (v) _setBoldness(ThermalPrintBoldness.bold);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ChoiceChip(
+                              selectedColor: AppColors.menuBlueBg,
+                              checkmarkColor: AppColors.primaryNavy,
+                              label: const Center(child: Text("Ekstra Tebal")),
+                              selected:
+                                  _boldness == ThermalPrintBoldness.extraBold,
+                              onSelected: (v) {
+                                if (v) {
+                                  _setBoldness(ThermalPrintBoldness.extraBold);
+                                }
+                              },
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

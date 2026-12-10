@@ -10,6 +10,13 @@ enum ThermalPrintSize {
   large,
 }
 
+/// Level ketebalan tulisan pada cetakan printer thermal.
+enum ThermalPrintBoldness {
+  normal,
+  bold,
+  extraBold,
+}
+
 /// Dimensi tata letak stiker barcode yang menyesuaikan lebar kertas & skala pilihan pengguna.
 class BarcodeStickerMetrics {
   final double canvasWidth;
@@ -57,8 +64,54 @@ class ThermalReceiptEncoder {
   /// Safe Bluetooth Classic SPP write chunk size in bytes.
   static const int defaultChunkSize = 1024;
 
-  /// Luminance cutoff below which pixels print black (keeps anti-aliased receipt text crisp & dark).
-  static const int defaultLuminanceThreshold = 185;
+  /// Luminance cutoff below which pixels print black (keeps anti-aliased receipt/label text crisp & dark on 203 DPI thermal heads).
+  static const int defaultLuminanceThreshold = 215;
+
+  /// Mengonversi index tersimpan ke [ThermalPrintBoldness] (default: [ThermalPrintBoldness.bold]).
+  static ThermalPrintBoldness boldnessFromIndex(int? index) {
+    if (index == null ||
+        index < 0 ||
+        index >= ThermalPrintBoldness.values.length) {
+      return ThermalPrintBoldness.bold;
+    }
+    return ThermalPrintBoldness.values[index];
+  }
+
+  /// Ambang luminance raster sesuai ketebalan pilihan agar tepi anti-alias huruf tercetak hitam pekat.
+  static int thresholdForBoldness(ThermalPrintBoldness boldness) {
+    switch (boldness) {
+      case ThermalPrintBoldness.normal:
+        return 205;
+      case ThermalPrintBoldness.bold:
+        return 220;
+      case ThermalPrintBoldness.extraBold:
+        return 232;
+    }
+  }
+
+  /// Ketebalan stroke vektor tambahan pada teks stiker agar tetap tebal meski font sistem tidak punya w900.
+  static double strokeWidthForBoldness(
+    ThermalPrintBoldness boldness, {
+    required bool isPrice,
+  }) {
+    switch (boldness) {
+      case ThermalPrintBoldness.normal:
+        return 0.0;
+      case ThermalPrintBoldness.bold:
+        return isPrice ? 1.8 : 1.4;
+      case ThermalPrintBoldness.extraBold:
+        return isPrice ? 2.8 : 2.3;
+    }
+  }
+
+  /// Penebalan 1-dot horizontal pada raster hanya aktif saat mode Ekstra Tebal TANPA barcode,
+  /// supaya celah antar garis barcode tetap tajam & 100% terbaca scanner.
+  static bool shouldDilateRaster(
+    ThermalPrintBoldness boldness, {
+    required bool hasBarcode,
+  }) {
+    return boldness == ThermalPrintBoldness.extraBold && !hasBarcode;
+  }
 
   static const double minPrintScale = 0.65;
   static const double maxPrintScale = 1.30;
@@ -195,12 +248,16 @@ class ThermalReceiptEncoder {
 
   /// Encodes [imageBytes] into a complete, band-sliced ESC/POS `GS v 0` raster payload
   /// ready to stream directly via `BlueThermalPrinter.writeBytes(...)`.
+  ///
+  /// Jika [boldDilate] bernilai `true`, setiap garis hitam diperkuat +1 dot horizontal
+  /// (aman untuk teks/label tanpa barcode agar cetakan thermal lebih hitam pekat).
   static Uint8List encodeEscPosRaster(
     Uint8List imageBytes, {
     required int targetWidthDots,
     int bandHeight = defaultBandHeight,
     int threshold = defaultLuminanceThreshold,
     int feedLines = 4,
+    bool boldDilate = false,
   }) {
     final img.Image prepared = prepareOpaqueImage(
       imageBytes,
@@ -239,13 +296,18 @@ class ThermalReceiptEncoder {
 
       for (int rowOffset = 0; rowOffset < rows; rowOffset++) {
         final int py = startY + rowOffset;
+        bool prevBlack = false;
         for (int byteIdx = 0; byteIdx < widthBytes; byteIdx++) {
           int packedByte = 0;
           final int baseX = byteIdx * 8;
           for (int bit = 0; bit < 8; bit++) {
             final img.Pixel p = prepared.getPixel(baseX + bit, py);
             final double luma = 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
-            if (luma < threshold) {
+            final bool curBlack = luma < threshold;
+            final bool emitBlack =
+                boldDilate ? (curBlack || prevBlack) : curBlack;
+            prevBlack = curBlack;
+            if (emitBlack) {
               packedByte |= (1 << (7 - bit));
             }
           }

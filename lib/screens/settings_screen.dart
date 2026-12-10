@@ -45,6 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   int _paperWidthMm = ThermalReceiptEncoder.paper80mm;
   double _receiptScale = 1.0;
   bool _showBarcodeOnSticker = true;
+  ThermalPrintBoldness _printBoldness = ThermalPrintBoldness.bold;
   bool _notifyEmployeeTx = true;
   bool _batteryOptIgnored = true;
 
@@ -84,6 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final savedPaperMm = await PrinterHelper.getPaperWidthMm();
     final savedReceiptScale = await PrinterHelper.getReceiptScale();
     final savedShowBarcode = await PrinterHelper.getShowBarcodeOnSticker();
+    final savedPrintBoldness = await PrinterHelper.getPrintBoldness();
     final savedNotifyEmp = await OwnerRealtimeNotifier.isEnabled();
     final batteryIgnored =
         await OwnerRealtimeNotifier.isBatteryOptimizationIgnored();
@@ -104,6 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         _paperWidthMm = savedPaperMm;
         _receiptScale = savedReceiptScale;
         _showBarcodeOnSticker = savedShowBarcode;
+        _printBoldness = savedPrintBoldness;
         _notifyEmployeeTx = savedNotifyEmp;
         _batteryOptIgnored = batteryIgnored;
         _isLoading = false;
@@ -161,6 +164,22 @@ class _SettingsScreenState extends State<SettingsScreen>
       message: show
           ? "Stiker harga akan menampilkan Barcode"
           : "Stiker harga hanya menampilkan Nama Barang & Harga saja",
+      type: AppNotificationType.success,
+    );
+  }
+
+  Future<void> _updatePrintBoldness(ThermalPrintBoldness boldness) async {
+    await PrinterHelper.setPrintBoldness(boldness);
+    if (!mounted) return;
+    setState(() => _printBoldness = boldness);
+    final label = boldness == ThermalPrintBoldness.extraBold
+        ? "Ekstra Tebal (Paling Hitam)"
+        : boldness == ThermalPrintBoldness.bold
+            ? "Tebal (Jelas & Tegas)"
+            : "Normal (Standar)";
+    AppNotification.show(
+      context,
+      message: "Ketebalan tulisan cetak diatur ke $label",
       type: AppNotificationType.success,
     );
   }
@@ -1178,6 +1197,80 @@ class _SettingsScreenState extends State<SettingsScreen>
                               value: _showBarcodeOnSticker,
                               activeThumbColor: AppColors.menuBlueIcon,
                               onChanged: _toggleShowBarcodeOnSticker,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        const Divider(height: 1),
+                        const SizedBox(height: 14),
+                        Text(
+                          "Ketebalan Tulisan Cetak",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          "Membuat teks label & nota tercetak lebih hitam dan jelas di kertas thermal.",
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ChoiceChip(
+                                selectedColor: AppColors.menuBlueBg,
+                                checkmarkColor: AppColors.primaryNavy,
+                                label: const Center(child: Text("Normal")),
+                                selected:
+                                    _printBoldness == ThermalPrintBoldness.normal,
+                                onSelected: (s) {
+                                  if (s) {
+                                    _updatePrintBoldness(
+                                      ThermalPrintBoldness.normal,
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ChoiceChip(
+                                selectedColor: AppColors.menuBlueBg,
+                                checkmarkColor: AppColors.primaryNavy,
+                                label: const Center(child: Text("Tebal")),
+                                selected:
+                                    _printBoldness == ThermalPrintBoldness.bold,
+                                onSelected: (s) {
+                                  if (s) {
+                                    _updatePrintBoldness(
+                                      ThermalPrintBoldness.bold,
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ChoiceChip(
+                                selectedColor: AppColors.menuBlueBg,
+                                checkmarkColor: AppColors.primaryNavy,
+                                label: const Center(child: Text("Ekstra Tebal")),
+                                selected: _printBoldness ==
+                                    ThermalPrintBoldness.extraBold,
+                                onSelected: (s) {
+                                  if (s) {
+                                    _updatePrintBoldness(
+                                      ThermalPrintBoldness.extraBold,
+                                    );
+                                  }
+                                },
+                              ),
                             ),
                           ],
                         ),
