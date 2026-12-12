@@ -3,12 +3,20 @@ import 'dart:typed_data';
 import 'dart:io';
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../models/product.dart';
 import '../helpers/printer_helper.dart';
 import '../helpers/thermal_receipt_encoder.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
 import '../helpers/app_notification.dart';
+
+/// Pilihan tampilan harga pada stiker/label cetak.
+enum StickerPriceDisplayMode {
+  both,
+  ecerOnly,
+  grosirOnly,
+}
 
 class ProductBarcodeScreen extends StatefulWidget {
   final Product product;
@@ -21,16 +29,117 @@ class ProductBarcodeScreen extends StatefulWidget {
 
 class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
   final GlobalKey _printKey = GlobalKey();
+  late final TextEditingController _labelTitleController;
+  late StickerPriceDisplayMode _priceDisplayMode;
   bool _isPrinting = false;
   int _paperWidthMm = ThermalReceiptEncoder.paper80mm;
   double _barcodeScale = 1.0;
   bool _showBarcode = true;
   ThermalPrintBoldness _boldness = ThermalPrintBoldness.bold;
 
+  String get _defaultDisplayName {
+    String displayName = widget.product.name;
+    if (widget.product.type == 'BANGUNAN' &&
+        widget.product.dimensions != null) {
+      final String dimSuffix = "(${widget.product.dimensions})";
+      if (displayName.endsWith(dimSuffix)) {
+        displayName = displayName
+            .substring(0, displayName.length - dimSuffix.length)
+            .trim();
+      }
+    }
+    return displayName;
+  }
+
+  String get _effectiveDisplayName {
+    final String edited = _labelTitleController.text.trim();
+    return edited.isEmpty ? _defaultDisplayName : edited;
+  }
+
+  String get _unitSatuan {
+    if (widget.product.type == 'KAYU') return "Btg";
+    if (widget.product.type == 'RENG') return "Btg";
+    if (widget.product.type == 'BANGUNAN') {
+      return widget.product.dimensions ?? "Ecer";
+    }
+    if (widget.product.type == 'BULAT') return "Btg";
+    return "Pcs";
+  }
+
+  String get _unitGrosir {
+    if (widget.product.type == 'KAYU') return "m³";
+    if (widget.product.type == 'RENG') {
+      return widget.product.packContent > 1 ? "Ikat" : "m³";
+    }
+    if (widget.product.type == 'BANGUNAN') {
+      return widget.product.grosirUnit ?? "Grosir";
+    }
+    if (widget.product.type == 'BULAT') return "Btg";
+    return "Grosir";
+  }
+
+  int get _resolvedPriceGrosir {
+    if (widget.product.type == 'RENG' && widget.product.packContent > 1) {
+      return widget.product.effectiveSellPricePack;
+    }
+    return widget.product.sellPriceCubic;
+  }
+
+  bool get _hasEcerPrice => widget.product.sellPriceUnit > 0;
+  bool get _hasGrosirPrice => _resolvedPriceGrosir > 0;
+
+  bool get _effectiveShowEcer =>
+      _hasEcerPrice && _priceDisplayMode != StickerPriceDisplayMode.grosirOnly;
+
+  bool get _effectiveShowGrosir =>
+      _hasGrosirPrice && _priceDisplayMode != StickerPriceDisplayMode.ecerOnly;
+
+  List<StickerPriceDisplayMode> get _availablePriceModes {
+    if (_hasEcerPrice && _hasGrosirPrice) {
+      return const [
+        StickerPriceDisplayMode.both,
+        StickerPriceDisplayMode.ecerOnly,
+        StickerPriceDisplayMode.grosirOnly,
+      ];
+    }
+    if (_hasEcerPrice) return const [StickerPriceDisplayMode.ecerOnly];
+    if (_hasGrosirPrice) return const [StickerPriceDisplayMode.grosirOnly];
+    return const [];
+  }
+
+  String _priceModeLabel(StickerPriceDisplayMode mode) {
+    switch (mode) {
+      case StickerPriceDisplayMode.both:
+        return "Ecer & Grosir ($_unitSatuan & $_unitGrosir)";
+      case StickerPriceDisplayMode.ecerOnly:
+        return "Ecer Saja ($_unitSatuan)";
+      case StickerPriceDisplayMode.grosirOnly:
+        return "Grosir Saja ($_unitGrosir)";
+    }
+  }
+
+  void _dismissKeyboard() {
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
   @override
   void initState() {
     super.initState();
+    _labelTitleController = TextEditingController(text: _defaultDisplayName);
+    if (_hasEcerPrice && _hasGrosirPrice) {
+      _priceDisplayMode = StickerPriceDisplayMode.both;
+    } else if (_hasEcerPrice) {
+      _priceDisplayMode = StickerPriceDisplayMode.ecerOnly;
+    } else {
+      _priceDisplayMode = StickerPriceDisplayMode.grosirOnly;
+    }
     _loadPrinterPreferences();
+  }
+
+  @override
+  void dispose() {
+    _labelTitleController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadPrinterPreferences() async {
@@ -89,43 +198,19 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
   }
 
   Future<void> _printBarcode({bool forceSelectDevice = false}) async {
+    _dismissKeyboard();
     setState(() => _isPrinting = true);
     await Future.delayed(const Duration(milliseconds: 120));
     try {
       PrinterHelper printer = PrinterHelper();
 
-      String displayName = widget.product.name;
-      if (widget.product.type == 'BANGUNAN' &&
-          widget.product.dimensions != null) {
-        String dimSuffix = "(${widget.product.dimensions})";
-        if (displayName.endsWith(dimSuffix)) {
-          displayName = displayName
-              .substring(0, displayName.length - dimSuffix.length)
-              .trim();
-        }
-      }
-
-      String unitSatuan = "Pcs";
-      String unitGrosir = "Grosir";
-
-      if (widget.product.type == 'KAYU') {
-        unitSatuan = "Btg";
-        unitGrosir = "m³";
-      } else if (widget.product.type == 'RENG') {
-        unitSatuan = "Btg";
-        unitGrosir = widget.product.packContent > 1 ? "Ikat" : "m³";
-      } else if (widget.product.type == 'BANGUNAN') {
-        unitSatuan = widget.product.dimensions ?? "Ecer";
-        unitGrosir = widget.product.grosirUnit ?? "Grosir";
-      } else if (widget.product.type == 'BULAT') {
-        unitSatuan = "Btg";
-        unitGrosir = "Btg";
-      }
-
-      final int resolvedPriceGrosir =
-          (widget.product.type == 'RENG' && widget.product.packContent > 1)
-              ? widget.product.effectiveSellPricePack
-              : widget.product.sellPriceCubic;
+      final String displayName = _effectiveDisplayName;
+      final String unitSatuan = _unitSatuan;
+      final String unitGrosir = _unitGrosir;
+      final int priceEcerToPrint =
+          _effectiveShowEcer ? widget.product.sellPriceUnit : 0;
+      final int priceGrosirToPrint =
+          _effectiveShowGrosir ? _resolvedPriceGrosir : 0;
 
       final bool hasBarcodeCode =
           widget.product.barcode != null && widget.product.barcode!.trim().isNotEmpty;
@@ -149,8 +234,8 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
           context,
           productName: displayName,
           barcodeData: widget.product.barcode,
-          priceEcer: widget.product.sellPriceUnit,
-          priceGrosir: resolvedPriceGrosir,
+          priceEcer: priceEcerToPrint,
+          priceGrosir: priceGrosirToPrint,
           unitEcer: unitSatuan,
           unitGrosir: unitGrosir,
           scale: _barcodeScale,
@@ -276,40 +361,16 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
         widget.product.barcode!.trim().isNotEmpty;
     final bool effectiveShowBarcode = _showBarcode && hasBarcodeCode;
 
-    String displayName = widget.product.name;
-    if (widget.product.type == 'BANGUNAN' &&
-        widget.product.dimensions != null) {
-      String dimSuffix = "(${widget.product.dimensions})";
-      if (displayName.endsWith(dimSuffix)) {
-        displayName = displayName
-            .substring(0, displayName.length - dimSuffix.length)
-            .trim();
-      }
-    }
-
-    String unitSatuan = "Pcs";
-    String unitGrosir = "Grosir";
-
-    if (widget.product.type == 'KAYU') {
-      unitSatuan = "Btg";
-      unitGrosir = "m³";
-    } else if (widget.product.type == 'RENG') {
-      unitSatuan = "Btg";
-      unitGrosir = widget.product.packContent > 1 ? "Ikat" : "m³";
-    } else if (widget.product.type == 'BANGUNAN') {
-      unitSatuan = widget.product.dimensions ?? "Ecer";
-      unitGrosir = widget.product.grosirUnit ?? "Grosir";
-    } else if (widget.product.type == 'BULAT') {
-      unitSatuan = "Btg";
-      unitGrosir = "Btg";
-    }
-
-    final int resolvedPriceGrosir =
-        (widget.product.type == 'RENG' && widget.product.packContent > 1)
-            ? widget.product.effectiveSellPricePack
-            : widget.product.sellPriceCubic;
-    final bool showEcer = widget.product.sellPriceUnit > 0;
-    final bool showGrosir = resolvedPriceGrosir > 0;
+    final String displayName = _effectiveDisplayName;
+    final String unitSatuan = _unitSatuan;
+    final String unitGrosir = _unitGrosir;
+    final int resolvedPriceGrosir = _resolvedPriceGrosir;
+    final bool showEcer = _effectiveShowEcer;
+    final bool showGrosir = _effectiveShowGrosir;
+    final List<StickerPriceDisplayMode> availablePriceModes =
+        _availablePriceModes;
+    final bool isTitleEdited =
+        _labelTitleController.text.trim() != _defaultDisplayName;
 
     final BarcodeStickerMetrics metrics =
         ThermalReceiptEncoder.barcodeStickerLayout(
@@ -318,91 +379,96 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
     );
     final int scalePct = (_barcodeScale * 100).round();
 
-    return Scaffold(
-      backgroundColor: AppColors.liquidBackground,
-      appBar: AppBar(
-        title: Text(
-          _showBarcode ? "Cetak Stiker Barcode" : "Cetak Label Harga",
-          style: const TextStyle(
-            color: AppColors.pureWhite,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        backgroundColor: AppColors.navyGlassStart,
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.navyGlassStart, AppColors.navyGlassMid],
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: _dismissKeyboard,
+      child: Scaffold(
+        backgroundColor: AppColors.liquidBackground,
+        appBar: AppBar(
+          title: Text(
+            _showBarcode ? "Cetak Stiker Barcode" : "Cetak Label Harga",
+            style: const TextStyle(
+              color: AppColors.pureWhite,
+              fontWeight: FontWeight.bold,
             ),
           ),
+          backgroundColor: AppColors.navyGlassStart,
+          flexibleSpace: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.navyGlassStart, AppColors.navyGlassMid],
+              ),
+            ),
+          ),
+          iconTheme: const IconThemeData(color: AppColors.pureWhite),
+          elevation: 0,
         ),
-        iconTheme: const IconThemeData(color: AppColors.pureWhite),
-        elevation: 0,
-      ),
-      body: LiquidAmbientBackground(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
-          child: ResponsiveLayout.constrained(
-            context: context,
-            maxWidth: 640,
-            child: Column(
-              children: [
-                Text(
-                  "Preview Stiker (${_paperWidthMm}mm • $scalePct%)",
-                  style: TextStyle(
-                    color: AppColors.textGrey,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
+        body: LiquidAmbientBackground(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+            child: ResponsiveLayout.constrained(
+              context: context,
+              maxWidth: 640,
+              child: Column(
+                children: [
+                  Text(
+                    "Preview Stiker (${_paperWidthMm}mm • $scalePct%)",
+                    style: TextStyle(
+                      color: AppColors.textGrey,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
+                  const SizedBox(height: 14),
 
-                // AREA CETAK STIKER (LIVE PREVIEW SESUAI UKURAN KERTAS & SKALA)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Container(
-                    padding: _isPrinting
-                        ? EdgeInsets.zero
-                        : const EdgeInsets.all(6),
-                    decoration: _isPrinting
-                        ? const BoxDecoration()
-                        : AppColors.liquidGlassCard(radius: 20),
-                    child: RepaintBoundary(
-                      key: _printKey,
-                      child: Theme(
-                        data: Theme.of(context).copyWith(
-                          textTheme: ThemeData.light().textTheme,
-                        ),
-                        child: Container(
-                          width: metrics.canvasWidth,
-                          padding: EdgeInsets.fromLTRB(
-                            metrics.horizontalPadding,
-                            10,
-                            metrics.horizontalPadding,
-                            metrics.bottomPadding,
+                  // AREA CETAK STIKER (LIVE PREVIEW SESUAI UKURAN KERTAS & SKALA)
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Container(
+                      padding: _isPrinting
+                          ? EdgeInsets.zero
+                          : const EdgeInsets.all(6),
+                      decoration: _isPrinting
+                          ? const BoxDecoration()
+                          : AppColors.liquidGlassCard(radius: 20),
+                      child: RepaintBoundary(
+                        key: _printKey,
+                        child: Theme(
+                          data: Theme.of(context).copyWith(
+                            textTheme: ThemeData.light().textTheme,
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: _isPrinting
-                                ? BorderRadius.zero
-                                : BorderRadius.circular(14),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 2),
-                                child: _buildThermalText(
-                                  displayName,
-                                  fontSize: metrics.titleFontSize,
-                                  isPrice: false,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                          child: Container(
+                            width: metrics.canvasWidth,
+                            padding: EdgeInsets.fromLTRB(
+                              metrics.horizontalPadding,
+                              10,
+                              metrics.horizontalPadding,
+                              metrics.bottomPadding,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: _isPrinting
+                                  ? BorderRadius.zero
+                                  : BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 2),
+                                  child: _buildThermalText(
+                                    displayName,
+                                    fontSize: metrics.titleFontSize,
+                                    isPrice: false,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
                               const SizedBox(height: 6),
 
                               if (showEcer && showGrosir)
@@ -491,13 +557,231 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
 
                 const SizedBox(height: 20),
 
-                // PANEL PENGATURAN UKURAN KERTAS, TAMPILAN BARCODE & BESAR-KECIL STIKER
+                // PANEL PENGATURAN TEKS, HARGA, UKURAN KERTAS & KETEBALAN STIKER
                 GlassContainer(
                   borderRadius: 20,
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // 1. EDIT TEKS NAMA DI STIKER (SEMENTARA UNTUK CETAK)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            "Teks Nama di Stiker",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                              color: AppColors.primaryInk,
+                            ),
+                          ),
+                          if (isTitleEdited)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(10),
+                              onTap: () {
+                                setState(() {
+                                  _labelTitleController.text =
+                                      _defaultDisplayName;
+                                  _labelTitleController.selection =
+                                      TextSelection.collapsed(
+                                    offset: _defaultDisplayName.length,
+                                  );
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.menuBlueBg,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.refresh_rounded,
+                                      size: 13,
+                                      color: AppColors.menuBlueIcon,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      "Reset Asli",
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.menuBlueIcon,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "Bisa diedit khusus untuk stiker rak (tidak mengubah nama produk di gudang).",
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textGrey,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const Key('sticker_title_input'),
+                        controller: _labelTitleController,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _dismissKeyboard(),
+                        onChanged: (_) => setState(() {}),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: AppColors.textDark,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: _defaultDisplayName,
+                          hintStyle: TextStyle(color: AppColors.textGrey),
+                          prefixIcon: Icon(
+                            Icons.edit_note_rounded,
+                            color: AppColors.menuBlueIcon,
+                            size: 21,
+                          ),
+                          suffixIcon: _labelTitleController.text.isNotEmpty
+                              ? IconButton(
+                                  tooltip: "Hapus teks",
+                                  icon: Icon(
+                                    Icons.clear_rounded,
+                                    size: 18,
+                                    color: AppColors.textGrey,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _labelTitleController.clear();
+                                    });
+                                  },
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: AppColors.cardSurface,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: AppColors.borderLight),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: AppColors.borderLight),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: AppColors.menuBlueIcon,
+                              width: 1.6,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // 2. DROPDOWN TAMPILAN HARGA (ECER & GROSIR / ECER SAJA / GROSIR SAJA)
+                      if (availablePriceModes.isNotEmpty) ...[
+                        const Divider(height: 24),
+                        Text(
+                          "Harga yang Ditampilkan",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                            color: AppColors.primaryInk,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          availablePriceModes.length > 1
+                              ? "Pilih tampilkan harga ecer saja, grosir saja, atau keduanya."
+                              : "Produk ini hanya memiliki satu jenis harga jual.",
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<StickerPriceDisplayMode>(
+                          key: const Key('sticker_price_mode_dropdown'),
+                          initialValue:
+                              availablePriceModes.contains(_priceDisplayMode)
+                                  ? _priceDisplayMode
+                                  : availablePriceModes.first,
+                          isExpanded: true,
+                          borderRadius: BorderRadius.circular(18),
+                          dropdownColor: AppColors.cardSurface,
+                          icon: Icon(
+                            LucideIcons.chevronDown,
+                            size: 18,
+                            color: AppColors.primaryInk,
+                          ),
+                          style: TextStyle(
+                            color: AppColors.textDark,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                          ),
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(
+                              Icons.sell_rounded,
+                              size: 19,
+                              color: AppColors.menuBlueIcon,
+                            ),
+                            filled: true,
+                            fillColor: AppColors.cardSurface,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide:
+                                  BorderSide(color: AppColors.borderLight),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide:
+                                  BorderSide(color: AppColors.borderLight),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(
+                                color: AppColors.menuBlueIcon,
+                                width: 1.6,
+                              ),
+                            ),
+                          ),
+                          items: availablePriceModes
+                              .map(
+                                (mode) =>
+                                    DropdownMenuItem<StickerPriceDisplayMode>(
+                                  value: mode,
+                                  child: Text(
+                                    _priceModeLabel(mode),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: availablePriceModes.length > 1
+                              ? (val) {
+                                  if (val == null) return;
+                                  _dismissKeyboard();
+                                  setState(() => _priceDisplayMode = val);
+                                }
+                              : null,
+                        ),
+                      ],
+
+                      const Divider(height: 24),
                       Row(
                         children: [
                           Expanded(
@@ -833,6 +1117,7 @@ class _ProductBarcodeScreenState extends State<ProductBarcodeScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

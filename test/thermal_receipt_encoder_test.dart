@@ -639,6 +639,7 @@ void main() {
       expect(find.text('CETAK BARCODE'), findsOneWidget);
 
       // Toggle OFF -> hanya nama barang dan harga saja, BarcodeWidget hilang!
+      await tester.ensureVisible(find.byType(Switch));
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
 
@@ -818,5 +819,79 @@ void main() {
       // Tidak boleh merembet ke byte berikutnya
       expect(boldParsed.bands.first.data[8 * 72 + 4], 0x00);
     });
+
+    testWidgets(
+      'ProductBarcodeScreen allows editing sticker title (with Reset Asli) and filtering Ecer/Grosir price via rounded dropdown',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'printer_paper_width_mm': 80,
+          'printer_show_barcode_on_sticker': false,
+        });
+
+        final product = Product(
+          id: 505,
+          name: 'lem pipa dextone 100 gr (Pcs)',
+          type: 'BANGUNAN',
+          dimensions: 'Pcs',
+          grosirUnit: 'Lusin',
+          stock: 30,
+          buyPriceUnit: 18000,
+          buyPriceCubic: 216000,
+          sellPriceUnit: 25000,
+          sellPriceCubic: 300000,
+          packContent: 12,
+          barcode: null,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ProductBarcodeScreen(product: product),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Awalnya kedua harga tampil (Ecer & Grosir)
+        expect(find.text('Rp 25.000 / Pcs'), findsAtLeastNWidgets(1));
+        expect(find.text('Rp 300.000 / Lusin'), findsAtLeastNWidgets(1));
+
+        // 1. Edit teks stiker (misal hapus detail varian) -> preview berubah, product.name asli tidak berubah
+        final titleField = find.byKey(const Key('sticker_title_input'));
+        await tester.ensureVisible(titleField);
+        await tester.enterText(titleField, 'Nippon Paint Pylox Premium');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Nippon Paint Pylox Premium'), findsAtLeastNWidgets(1));
+        expect(product.name, 'lem pipa dextone 100 gr (Pcs)');
+        expect(find.text('Reset Asli'), findsOneWidget);
+
+        // Tap Reset Asli -> kembali ke nama produk asli
+        await tester.ensureVisible(find.text('Reset Asli'));
+        await tester.tap(find.text('Reset Asli'));
+        await tester.pumpAndSettle();
+        expect(find.text('lem pipa dextone 100 gr'), findsAtLeastNWidgets(1));
+        expect(find.text('Reset Asli'), findsNothing);
+
+        // 2. Pilih "Ecer Saja (Pcs)" dari dropdown -> harga Lusin hilang, tersisa Rp 25.000 / Pcs
+        final dropdown = find.byKey(const Key('sticker_price_mode_dropdown'));
+        await tester.ensureVisible(dropdown);
+        await tester.tap(dropdown);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ecer Saja (Pcs)').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Rp 25.000 / Pcs'), findsAtLeastNWidgets(1));
+        expect(find.text('Rp 300.000 / Lusin'), findsNothing);
+
+        // 3. Pilih "Grosir Saja (Lusin)" -> harga Pcs hilang, tersisa Rp 300.000 / Lusin
+        await tester.ensureVisible(dropdown);
+        await tester.tap(dropdown);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Grosir Saja (Lusin)').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Rp 25.000 / Pcs'), findsNothing);
+        expect(find.text('Rp 300.000 / Lusin'), findsAtLeastNWidgets(1));
+      },
+    );
   });
 }
