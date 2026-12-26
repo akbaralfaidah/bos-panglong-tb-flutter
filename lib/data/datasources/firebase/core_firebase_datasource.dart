@@ -5,22 +5,40 @@ class CoreFirebaseDataSource {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   CollectionReference _col(String path) => _db.collection('stores').doc(SessionManager().uid ?? 'UNKNOWN_STORE').collection(path);
 
-  // 🔥 ZERO-SECOND CACHE
+  // Server-first (timeout 5 detik) dengan fallback otomatis ke cache lokal agar
+  // Identitas Toko & Pelanggan langsung tampil setelah login ulang / ganti akun.
   Future<List<QueryDocumentSnapshot>> _safeQuery(Query q) async {
-    q.get(const GetOptions(source: Source.server)).then((_) => null, onError: (_) => null);
     try {
-      final snap = await q.get(const GetOptions(source: Source.cache));
-      return snap.docs;
-    } catch (_) { return []; }
+      final serverSnap = await q
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 5));
+      return serverSnap.docs;
+    } catch (_) {
+      try {
+        final snap = await q.get(const GetOptions(source: Source.cache));
+        return snap.docs;
+      } catch (_) {
+        return [];
+      }
+    }
   }
 
   Future<DocumentSnapshot?> _safeDoc(DocumentReference d) async {
-    d.get(const GetOptions(source: Source.server)).then((_) => null, onError: (_) => null);
     try {
-      final snap = await d.get(const GetOptions(source: Source.cache));
-      if (snap.exists) return snap;
+      final serverSnap = await d
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 5));
+      if (serverSnap.exists) return serverSnap;
       return null;
-    } catch (_) { return null; }
+    } catch (_) {
+      try {
+        final snap = await d.get(const GetOptions(source: Source.cache));
+        if (snap.exists) return snap;
+        return null;
+      } catch (_) {
+        return null;
+      }
+    }
   }
 
   Future<void> saveCustomer(String name) async {

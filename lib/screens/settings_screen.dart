@@ -5,15 +5,13 @@ import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // 🔥 IMPORT WAJIB
 
 import '../controllers/settings_controller.dart';
 import '../helpers/session_manager.dart';
+import '../helpers/session_sync_guard.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
 import 'auth_screen.dart';
-import 'login_screen.dart';
 import 'employee_management_screen.dart';
 import '../data/datasources/firebase/core_firebase_datasource.dart';
 import '../helpers/app_notification.dart';
@@ -449,6 +447,50 @@ class _SettingsScreenState extends State<SettingsScreen>
     );
   }
 
+  Future<void> _resyncCloudSession() async {
+    setState(() => _isLoading = true);
+    try {
+      final status = SessionSyncGuard.validateCurrentSession();
+      if (status != SessionSyncStatus.valid) {
+        await SessionSyncGuard.performFullAccountLogout();
+        if (!mounted) return;
+        AppNotification.show(
+          context,
+          message: SessionSyncGuard.describeIssue(status),
+          type: AppNotificationType.warning,
+          duration: const Duration(seconds: 5),
+        );
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => const AuthScreen()),
+          (Route<dynamic> route) => false,
+        );
+        return;
+      }
+
+      final bool refreshed =
+          await SessionSyncGuard.refreshAuthTokenBestEffort(forceRefresh: true);
+      await _loadStoreSettings();
+      if (!mounted) return;
+      AppNotification.show(
+        context,
+        message: refreshed
+            ? "Sesi Cloud & data toko berhasil disinkronkan ulang dari server!"
+            : "Perangkat sedang offline atau jaringan lambat. Menampilkan data cache lokal.",
+        type: refreshed
+            ? AppNotificationType.success
+            : AppNotificationType.warning,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      AppNotification.show(
+        context,
+        message: "Gagal sinkronisasi ulang: $e",
+        type: AppNotificationType.error,
+      );
+    }
+  }
+
   void _logout() {
     showDialog(
       context: context,
@@ -482,39 +524,10 @@ class _SettingsScreenState extends State<SettingsScreen>
               ),
             ),
             onPressed: () async {
-              final bool wasStandaloneEmp =
-                  SessionManager().isStandaloneEmployee;
-
-              SharedPreferences prefs = await SharedPreferences.getInstance();
-              String savedPin = _ownerPin;
-              String? savedStoreId =
-                  SessionManager().uid ?? prefs.getString('saved_store_id');
-
-              if (SessionManager().isOwner) {
-                await OwnerRealtimeNotifier().stopListening(
-                  clearNotifications: true,
-                );
-                try {
-                  await GoogleSignIn().signOut();
-                } catch (_) {}
-                try {
-                  await FirebaseAuth.instance.signOut();
-                } catch (_) {}
-              } else if (wasStandaloneEmp) {
-                try {
-                  await FirebaseAuth.instance.signOut();
-                } catch (_) {}
-              }
-
-              await SessionManager().logout();
-              await Future.delayed(const Duration(milliseconds: 200));
-
-              if (!wasStandaloneEmp) {
-                await prefs.setString('saved_owner_pin', savedPin);
-                if (savedStoreId != null) {
-                  await prefs.setString('saved_store_id', savedStoreId);
-                }
-              }
+              await SessionSyncGuard.performFullAccountLogout(
+                clearNotifications: true,
+              );
+              await Future.delayed(const Duration(milliseconds: 150));
 
               if (!mounted) return;
 
@@ -749,11 +762,16 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final User? activeFirebaseUser = FirebaseAuth.instance.currentUser;
     String userName =
-        FirebaseAuth.instance.currentUser?.displayName ??
+        activeFirebaseUser?.displayName ??
         SessionManager().userName ??
         "Pengguna Cloud";
-    String userEmail = SessionManager().userEmail ?? "email@tidak.diketahui";
+    String userEmail = (SessionManager().isOwner
+            ? activeFirebaseUser?.email
+            : SessionManager().userEmail) ??
+        SessionManager().userEmail ??
+        "email@tidak.diketahui";
 
     return Scaffold(
       backgroundColor: AppColors.liquidBackground,
@@ -1539,6 +1557,16 @@ class _SettingsScreenState extends State<SettingsScreen>
                       "Backup Otomatis",
                       "Aplikasi ini beroperasi secara Online. Semua data toko, produk, dan transaksi otomatis dicadangkan (backup) di server awan Google.\n\nAnda tidak perlu melakukan backup manual lagi.",
                     ),
+                  ),
+
+                  const SizedBox(height: 10),
+                  _buildMenuCard(
+                    title: "Sinkronisasi Ulang Cloud",
+                    subtitle: "Segarkan sesi login & tarik data terbaru dari server",
+                    icon: Icons.sync_rounded,
+                    iconColor: AppColors.menuBlueIcon,
+                    bgColor: AppColors.menuBlueBg,
+                    onTap: _resyncCloudSession,
                   ),
 
                   if (SessionManager().isOwner) ...[

@@ -5,7 +5,6 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/datasources/firebase/core_firebase_datasource.dart';
@@ -16,6 +15,7 @@ import '../helpers/app_notification.dart';
 import '../helpers/employee_access_policy.dart';
 import '../helpers/owner_realtime_notifier.dart';
 import '../helpers/session_manager.dart';
+import '../helpers/session_sync_guard.dart';
 import '../helpers/theme_controller.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
@@ -65,11 +65,14 @@ class _DashboardScreenState extends State<DashboardScreen>
   String _storeName = "Bos Depot & TB";
   String? _logoPath;
   String _activeDateKey = '';
+  String? _syncErrorMessage;
+  bool _isRedirectingInvalidSession = false;
 
   StreamSubscription<DashboardStats>? _statsSub;
   StreamSubscription<EmployeeShiftStats>? _employeeStatsSub;
   StreamSubscription<OwnerTransactionAlert>? _ownerAlertSub;
   StreamSubscription<List<Product>>? _weightProductsSub;
+  StreamSubscription<User?>? _authStateSub;
 
   bool get _isOwner => SessionManager().isOwner;
 
@@ -83,6 +86,16 @@ class _DashboardScreenState extends State<DashboardScreen>
     super.initState();
     _checkSessionTimeout();
     WidgetsBinding.instance.addObserver(this);
+    _authStateSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (!mounted || _isRedirectingInvalidSession) return;
+      final status = SessionSyncGuard.validateCurrentSession(
+        firebaseUser: user,
+      );
+      if (status != SessionSyncStatus.valid &&
+          status != SessionSyncStatus.notLoggedIn) {
+        _handleInvalidSession(status);
+      }
+    });
     initializeDateFormatting('id_ID', null).then((_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -93,7 +106,58 @@ class _DashboardScreenState extends State<DashboardScreen>
     });
   }
 
+  Future<void> _handleInvalidSession(SessionSyncStatus status) async {
+    if (_isRedirectingInvalidSession) return;
+    _isRedirectingInvalidSession = true;
+    await _statsSub?.cancel();
+    await _employeeStatsSub?.cancel();
+    await _ownerAlertSub?.cancel();
+    await _weightProductsSub?.cancel();
+    await SessionSyncGuard.performFullAccountLogout();
+    if (!mounted) return;
+    AppNotification.show(
+      context,
+      message: SessionSyncGuard.describeIssue(status),
+      type: AppNotificationType.warning,
+      duration: const Duration(seconds: 5),
+    );
+    Navigator.pushAndRemoveUntil(
+      context,
+      GlassPageRoute(builder: (_) => const AuthScreen()),
+      (route) => false,
+    );
+  }
+
+  void _handleRealtimeStreamError(Object error) {
+    debugPrint('Realtime Dashboard sync error: $error');
+    final String? friendly = SessionSyncGuard.userFacingSyncErrorMessage(error);
+    if (friendly != null && mounted && _syncErrorMessage != friendly) {
+      setState(() => _syncErrorMessage = friendly);
+    }
+  }
+
+  Future<void> _retryCloudSync() async {
+    final status = SessionSyncGuard.validateCurrentSession();
+    if (status != SessionSyncStatus.valid) {
+      await _handleInvalidSession(status);
+      return;
+    }
+    await SessionSyncGuard.refreshAuthTokenBestEffort(forceRefresh: true);
+    if (!mounted) return;
+    setState(() => _syncErrorMessage = null);
+    await _startRealtimeSync(forceRebind: true);
+    await _loadStoreIdentity();
+    await _refreshStats();
+  }
+
   Future<void> _startRealtimeSync({bool forceRebind = false}) async {
+    final SessionSyncStatus syncStatus =
+        SessionSyncGuard.validateCurrentSession();
+    if (syncStatus != SessionSyncStatus.valid) {
+      await _handleInvalidSession(syncStatus);
+      return;
+    }
+
     final String todayKey = DateFormat('yyyy-MM-dd').format(DateTime.now());
     if (!forceRebind &&
         _activeDateKey == todayKey &&
@@ -130,9 +194,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             _totalProductCount = products.length;
             _weightConfiguredCount =
                 products.where((p) => p.hasAnyWeight).length;
+            if (_syncErrorMessage != null) _syncErrorMessage = null;
           });
         },
-        onError: (_) {},
+        onError: _handleRealtimeStreamError,
       );
 
       _statsSub = _controller.watchTodayStats(dateOverride: todayKey).listen(
@@ -145,9 +210,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             _totalPiutang = stats.totalPiutang;
             _totalBeliStok = stats.totalBeliStok;
             _titipanCount = stats.titipanCount;
+            if (_syncErrorMessage != null) _syncErrorMessage = null;
           });
         },
-        onError: (e) => debugPrint('Realtime Dashboard stats error: $e'),
+        onError: _handleRealtimeStreamError,
       );
     } else {
       // Pastikan pegawai TIDAK pernah menerima notifikasi khusus Pemilik
@@ -161,15 +227,23 @@ class _DashboardScreenState extends State<DashboardScreen>
                 _todayPaidCount = shift.todayPaidCount;
                 _todayDebtCount = shift.todayDebtCount;
                 _titipanCount = shift.activeTitipanCount;
+                if (_syncErrorMessage != null) _syncErrorMessage = null;
               });
             },
-            onError: (e) => debugPrint('Realtime shift stats error: $e'),
+            onError: _handleRealtimeStreamError,
           );
     }
   }
 
-  // SESSION TIMEOUT PER HARI
+  // SESSION TIMEOUT PER HARI & VALIDASI SINKRONISASI AKUN CLOUD
   Future<void> _checkSessionTimeout() async {
+    final SessionSyncStatus syncStatus =
+        SessionSyncGuard.validateCurrentSession();
+    if (syncStatus != SessionSyncStatus.valid) {
+      await _handleInvalidSession(syncStatus);
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
 
     if (SessionManager().isStandaloneEmployee) {
@@ -180,8 +254,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           forceServer: true,
         );
         if (link == null || !link.isActive) {
-          await FirebaseAuth.instance.signOut();
-          await SessionManager().logout();
+          await SessionSyncGuard.performFullAccountLogout();
           if (mounted) {
             AppNotification.show(
               context,
@@ -235,6 +308,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _employeeStatsSub?.cancel();
     _ownerAlertSub?.cancel();
     _weightProductsSub?.cancel();
+    _authStateSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -286,8 +360,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
             TextButton(
               onPressed: () async {
-                await FirebaseAuth.instance.signOut();
-                await SessionManager().logout();
+                await SessionSyncGuard.performFullAccountLogout();
                 if (!ctx.mounted) return;
                 Navigator.pop(ctx);
                 if (!mounted) return;
@@ -408,16 +481,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
             ),
             onPressed: () async {
-              await OwnerRealtimeNotifier().stopListening(
+              await SessionSyncGuard.performFullAccountLogout(
                 clearNotifications: true,
               );
-              try {
-                await GoogleSignIn().signOut();
-              } catch (_) {}
-              try {
-                await FirebaseAuth.instance.signOut();
-              } catch (_) {}
-              await SessionManager().logout();
               if (!ctx.mounted) return;
               Navigator.pop(ctx);
               if (!mounted) return;
@@ -806,8 +872,15 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: ResponsiveLayout.constrained(
               context: context,
               maxWidth: 1080,
-              child: !_isOwner
-                  ? EmployeeDashboardView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_syncErrorMessage != null) ...[
+                    _buildSyncErrorBanner(_syncErrorMessage!),
+                    const SizedBox(height: 14),
+                  ],
+                  if (!_isOwner)
+                    EmployeeDashboardView(
                       firstName: _firstName,
                       storeName: _storeName,
                       formattedDate: _formatTodayIndoDate(),
@@ -828,66 +901,64 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                       onLockOrSwitchShift: _quickLockOrSwitchShift,
                     )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // 1. KARTU RINGKASAN PROFIT UTAMA (HANGAT, BERWARNA, BERANIMASI)
-                        LiquidEntrance(
-                          delayMs: 50,
-                          durationMs: 480,
-                          offsetY: 26,
-                          child: _buildOwnerHeroCard(),
-                        ),
+                  else ...[
+                    // 1. KARTU RINGKASAN PROFIT UTAMA (HANGAT, BERWARNA, BERANIMASI)
+                    LiquidEntrance(
+                      delayMs: 50,
+                      durationMs: 480,
+                      offsetY: 26,
+                      child: _buildOwnerHeroCard(),
+                    ),
 
-                        const SizedBox(height: 22),
+                    const SizedBox(height: 22),
 
-                        // 2. RINGKASAN BISNIS — 4 KARTU PASTEL MULTI-WARNA
-                        LiquidEntrance(
-                          delayMs: 110,
-                          durationMs: 420,
-                          offsetY: 18,
-                          child: _sectionHeader(
-                            title: "Ringkasan Bisnis",
-                            pillLabel: "Hari ini",
-                            pillBg: AppColors.menuBlueBg,
-                            pillTextColor: AppColors.menuBlueIcon,
+                    // 2. RINGKASAN BISNIS — 4 KARTU PASTEL MULTI-WARNA
+                    LiquidEntrance(
+                      delayMs: 110,
+                      durationMs: 420,
+                      offsetY: 18,
+                      child: _sectionHeader(
+                        title: "Ringkasan Bisnis",
+                        pillLabel: "Hari ini",
+                        pillBg: AppColors.menuBlueBg,
+                        pillTextColor: AppColors.menuBlueIcon,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildKpiGrid(isTablet),
+                    const SizedBox(height: 22),
+
+                    // 3. MENU UTAMA — KASIR (BIRU) & GUDANG (HIJAU EMERALD)
+                    LiquidEntrance(
+                      delayMs: 320,
+                      durationMs: 440,
+                      offsetY: 24,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _sectionHeader(
+                            title: "Menu Utama",
+                            pillLabel: "Akses cepat",
+                            pillBg: AppColors.menuTealBg,
+                            pillTextColor: AppColors.menuTealIcon,
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        _buildKpiGrid(isTablet),
-                        const SizedBox(height: 22),
-
-                        // 3. MENU UTAMA — KASIR (BIRU) & GUDANG (HIJAU EMERALD)
-                        LiquidEntrance(
-                          delayMs: 320,
-                          durationMs: 440,
-                          offsetY: 24,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(height: 12),
+                          Row(
                             children: [
-                              _sectionHeader(
-                                title: "Menu Utama",
-                                pillLabel: "Akses cepat",
-                                pillBg: AppColors.menuTealBg,
-                                pillTextColor: AppColors.menuTealIcon,
+                              Expanded(
+                                child: _wondrMenuBtnWide(
+                                  "Kasir",
+                                  "Transaksi & Cetak Struk",
+                                  LucideIcons.calculator,
+                                  const Color(0xFF2563EB),
+                                  const Color(0xFF3B82F6),
+                                  "Buka Kasir",
+                                  () => _nav(const CashierScreen()),
+                                ),
                               ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _wondrMenuBtnWide(
-                                      "Kasir",
-                                      "Transaksi & Cetak Struk",
-                                      LucideIcons.calculator,
-                                      const Color(0xFF2563EB),
-                                      const Color(0xFF3B82F6),
-                                      "Buka Kasir",
-                                      () => _nav(const CashierScreen()),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: _wondrMenuBtnWide(
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _wondrMenuBtnWide(
                                       "Gudang",
                                       "Stok, Modal & Harga",
                                       LucideIcons.package,
@@ -1187,10 +1258,126 @@ class _DashboardScreenState extends State<DashboardScreen>
                           ),
                         ),
                       ],
-                    ),
+                    ],
+                  ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildSyncErrorBanner(String message) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.menuRoseBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.menuRoseIcon.withValues(alpha: 0.45),
+          width: 1.3,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  LucideIcons.triangleAlert,
+                  color: AppColors.menuRoseIcon,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Sinkronisasi Cloud Terhambat",
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: AppColors.menuRoseIcon,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      message,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.35,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _retryCloudSync,
+                  icon: const Icon(
+                    LucideIcons.refreshCw,
+                    size: 14,
+                    color: AppColors.primaryNavy,
+                  ),
+                  label: const Text(
+                    "Sinkron Ulang",
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryNavy,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColors.cardSurface,
+                    side: BorderSide(color: AppColors.borderLight),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () => _handleInvalidSession(
+                    SessionSyncStatus.uidMismatch,
+                  ),
+                  icon: const Icon(
+                    LucideIcons.logOut,
+                    size: 14,
+                    color: Colors.white,
+                  ),
+                  label: const Text(
+                    "Login Ulang",
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.menuRoseIcon,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

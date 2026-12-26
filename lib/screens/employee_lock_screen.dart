@@ -12,6 +12,7 @@ import '../helpers/app_notification.dart';
 import '../helpers/biometric_auth_helper.dart';
 import '../helpers/employee_account_helper.dart';
 import '../helpers/session_manager.dart';
+import '../helpers/session_sync_guard.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
 import 'auth_screen.dart';
@@ -270,10 +271,7 @@ class _EmployeeLockScreenState extends State<EmployeeLockScreen>
   }
 
   Future<void> _forceRevokeToAuthScreen({String? message}) async {
-    try {
-      await FirebaseAuth.instance.signOut();
-    } catch (_) {}
-    await SessionManager().logout();
+    await SessionSyncGuard.performFullAccountLogout(clearNotifications: false);
     if (!mounted) return;
     setState(() => _isAuthenticating = false);
     AppNotification.show(

@@ -6,6 +6,7 @@ import 'package:lottie/lottie.dart';
 import '../data/datasources/firebase/employee_firebase_datasource.dart';
 import '../helpers/employee_account_helper.dart';
 import '../helpers/session_manager.dart';
+import '../helpers/session_sync_guard.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
 import '../widgets/bos_logo_whoosh.dart';
@@ -30,6 +31,45 @@ class _SplashScreenState extends State<SplashScreen> {
     _initializeApp();
   }
 
+  Future<Widget> _resolveRouteForSignedInFirebaseUser(
+    User currentFirebaseUser,
+  ) async {
+    // Pengaman lapis ekstra: jika storage lokal sempat ter-reset namun FirebaseAuth
+    // masih tertaut akun karyawan, JANGAN pernah arahkan ke LoginScreen milik Pemilik!
+    EmployeeAccountLink? empLink;
+    try {
+      empLink = await EmployeeFirebaseDataSource().getEmployeeAccountByAuthUid(
+        currentFirebaseUser.uid,
+        forceServer: true,
+      );
+    } catch (_) {
+      try {
+        empLink = await EmployeeFirebaseDataSource().getEmployeeAccountByAuthUid(
+          currentFirebaseUser.uid,
+          forceServer: false,
+        );
+      } catch (_) {}
+    }
+
+    if (empLink != null) {
+      if (empLink.isActive) {
+        await SessionManager().loginAsEmployee(
+          name: empLink.name,
+          email: empLink.email,
+          userId: empLink.storeId,
+          employeeAuthUid: empLink.authUid,
+        );
+        await SessionManager().lockEmployeeSession();
+        return const EmployeeLockScreen(autoPromptBiometric: true);
+      } else {
+        await SessionSyncGuard.performFullAccountLogout();
+        return const AuthScreen();
+      }
+    }
+
+    return const LoginScreen();
+  }
+
   Future<void> _initializeApp() async {
     try {
       FirebaseFirestore.instance.settings = const Settings(
@@ -44,10 +84,20 @@ class _SplashScreenState extends State<SplashScreen> {
       Widget nextScreen;
       final User? currentFirebaseUser = FirebaseAuth.instance.currentUser;
 
+      if (currentFirebaseUser != null) {
+        // Segarkan token FirebaseAuth secara best-effort (aman saat offline)
+        await SessionSyncGuard.refreshAuthTokenBestEffort(
+          user: currentFirebaseUser,
+        );
+      }
+
       if (SessionManager().isStandaloneEmployee) {
-        if (currentFirebaseUser == null) {
+        if (currentFirebaseUser == null ||
+            currentFirebaseUser.uid != SessionManager().employeeAuthUid) {
           await SessionManager().logout();
-          nextScreen = const AuthScreen();
+          nextScreen = currentFirebaseUser == null
+              ? const AuthScreen()
+              : await _resolveRouteForSignedInFirebaseUser(currentFirebaseUser);
         } else {
           bool employeeStillValid = true;
           try {
@@ -58,9 +108,9 @@ class _SplashScreenState extends State<SplashScreen> {
             );
             if (link == null || !link.isActive) {
               employeeStillValid = false;
-              await FirebaseAuth.instance.signOut();
-              await SessionManager().logout();
-            } else if (link.name != SessionManager().userName) {
+              await SessionSyncGuard.performFullAccountLogout();
+            } else if (link.name != SessionManager().userName ||
+                link.storeId != SessionManager().uid) {
               await SessionManager().loginAsEmployee(
                 name: link.name,
                 email: link.email,
@@ -79,47 +129,30 @@ class _SplashScreenState extends State<SplashScreen> {
           }
         }
       } else if (SessionManager().isLoggedIn) {
-        nextScreen = const DashboardScreen();
+        // Pastikan sesi lokal (SessionManager) 100% sinkron dengan FirebaseAuth.currentUser
+        // agar tidak pernah masuk Dashboard lalu semua data tampil Rp 0 karena permission-denied!
+        final SessionSyncStatus syncStatus =
+            SessionSyncGuard.validateCurrentSession(
+          firebaseUser: currentFirebaseUser,
+        );
+        if (syncStatus == SessionSyncStatus.valid) {
+          nextScreen = const DashboardScreen();
+        } else {
+          await SessionManager().logout();
+          if (currentFirebaseUser == null) {
+            nextScreen = const AuthScreen();
+          } else {
+            nextScreen = await _resolveRouteForSignedInFirebaseUser(
+              currentFirebaseUser,
+            );
+          }
+        }
       } else if (currentFirebaseUser == null) {
         nextScreen = const AuthScreen();
       } else {
-        // Pengaman lapis ekstra: jika storage lokal sempat ter-reset namun FirebaseAuth
-        // masih tertaut akun karyawan, JANGAN pernah arahkan ke LoginScreen milik Pemilik!
-        EmployeeAccountLink? empLink;
-        try {
-          empLink = await EmployeeFirebaseDataSource()
-              .getEmployeeAccountByAuthUid(
-            currentFirebaseUser.uid,
-            forceServer: true,
-          );
-        } catch (_) {
-          try {
-            empLink = await EmployeeFirebaseDataSource()
-                .getEmployeeAccountByAuthUid(
-              currentFirebaseUser.uid,
-              forceServer: false,
-            );
-          } catch (_) {}
-        }
-
-        if (empLink != null) {
-          if (empLink.isActive) {
-            await SessionManager().loginAsEmployee(
-              name: empLink.name,
-              email: empLink.email,
-              userId: empLink.storeId,
-              employeeAuthUid: empLink.authUid,
-            );
-            await SessionManager().lockEmployeeSession();
-            nextScreen = const EmployeeLockScreen(autoPromptBiometric: true);
-          } else {
-            await FirebaseAuth.instance.signOut();
-            await SessionManager().logout();
-            nextScreen = const AuthScreen();
-          }
-        } else {
-          nextScreen = const LoginScreen();
-        }
+        nextScreen = await _resolveRouteForSignedInFirebaseUser(
+          currentFirebaseUser,
+        );
       }
 
       await Future.delayed(const Duration(milliseconds: 850));

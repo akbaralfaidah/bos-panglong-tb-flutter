@@ -7,11 +7,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../data/datasources/firebase/core_firebase_datasource.dart';
 import '../data/datasources/firebase/employee_firebase_datasource.dart';
 import '../helpers/biometric_auth_helper.dart';
 import '../helpers/employee_account_helper.dart';
 import '../helpers/session_manager.dart';
+import '../helpers/session_sync_guard.dart';
+import 'auth_screen.dart';
 import 'auth_success_transition_screen.dart';
 import '../theme/app_colors.dart';
 import '../theme/glass_widgets.dart';
@@ -29,10 +30,10 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   bool _isLoading = false;
   String _storeName = "Bos Depot & TB";
   String? _logoPath;
+  String? _activeAccountEmail;
 
   String _ownerPin = "260679";
 
-  final CoreFirebaseDataSource _coreDataSource = CoreFirebaseDataSource();
   final BiometricAuthHelper _biometricHelper = BiometricAuthHelper();
   BiometricCapability _biometricCapability = const BiometricCapability.unknown();
   bool get _canCheckBiometrics => _biometricCapability.canAttemptAnyAuth;
@@ -65,39 +66,84 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _loadStoreIdentity() async {
-    String? name = await _coreDataSource.getSetting('store_name');
-    String? logo = await _coreDataSource.getSetting('store_logo');
+    final User? activeUser = FirebaseAuth.instance.currentUser;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? savedStoreId = prefs.getString('saved_store_id');
 
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? savedStoreId = prefs.getString('saved_store_id');
-
-    String storeId = SessionManager().uid ?? savedStoreId ?? 'UNKNOWN_STORE';
+    // Hanya baca dokumen `stores/{uid}/settings/store_info` milik akun FirebaseAuth
+    // yang benar-benar aktif saat ini agar tidak pernah memicu `permission-denied`
+    // pada `saved_store_id` milik akun sebelumnya.
+    final String? activeStoreId = activeUser?.uid;
+    String? fetchedName;
+    String? fetchedLogo;
     String? fetchedPin;
 
-    try {
-      if (storeId != 'UNKNOWN_STORE') {
-        var doc = await FirebaseFirestore.instance
+    if (activeStoreId != null && activeStoreId.isNotEmpty) {
+      try {
+        final doc = await FirebaseFirestore.instance
             .collection('stores')
-            .doc(storeId)
+            .doc(activeStoreId)
             .collection('settings')
             .doc('store_info')
-            .get(const GetOptions(source: Source.server));
-        if (doc.exists && doc.data()!.containsKey('owner_pin')) {
-          fetchedPin = doc.data()!['owner_pin'];
-          await prefs.setString('saved_owner_pin', fetchedPin!);
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 5));
+        if (doc.exists) {
+          final data = doc.data() ?? {};
+          fetchedName = data['store_name']?.toString();
+          fetchedLogo = data['store_logo']?.toString();
+          if (data['owner_pin'] != null) {
+            fetchedPin = data['owner_pin'].toString();
+            await prefs.setString('saved_owner_pin', fetchedPin);
+          }
+          await prefs.setString('saved_store_id', activeStoreId);
+        }
+      } catch (_) {
+        try {
+          final cacheDoc = await FirebaseFirestore.instance
+              .collection('stores')
+              .doc(activeStoreId)
+              .collection('settings')
+              .doc('store_info')
+              .get(const GetOptions(source: Source.cache));
+          if (cacheDoc.exists) {
+            final data = cacheDoc.data() ?? {};
+            fetchedName = data['store_name']?.toString();
+            fetchedLogo = data['store_logo']?.toString();
+            if (data['owner_pin'] != null) {
+              fetchedPin = data['owner_pin'].toString();
+            }
+          }
+        } catch (_) {}
+
+        if (fetchedPin == null && savedStoreId == activeStoreId) {
+          fetchedPin = prefs.getString('saved_owner_pin');
         }
       }
-    } catch (e) {
-      fetchedPin = prefs.getString('saved_owner_pin');
     }
 
     if (mounted) {
       setState(() {
-        if (name != null && name.isNotEmpty) _storeName = name;
-        _logoPath = logo;
-        if (fetchedPin != null && fetchedPin.isNotEmpty) _ownerPin = fetchedPin;
+        _activeAccountEmail = activeUser?.email;
+        if (fetchedName != null && fetchedName.isNotEmpty) {
+          _storeName = fetchedName;
+        }
+        _logoPath = fetchedLogo;
+        if (fetchedPin != null && fetchedPin.isNotEmpty) {
+          _ownerPin = fetchedPin;
+        }
       });
     }
+  }
+
+  Future<void> _switchAccountFromLogin() async {
+    setState(() => _isLoading = true);
+    await SessionSyncGuard.performFullAccountLogout();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      GlassPageRoute(builder: (_) => const AuthScreen()),
+      (route) => false,
+    );
   }
 
   Future<bool> _showBossPinDialog() async {
@@ -566,6 +612,7 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
       }
 
       if (currentUser != null) {
+        await SessionSyncGuard.refreshAuthTokenBestEffort(user: currentUser);
         SharedPreferences prefs = await SharedPreferences.getInstance();
         await prefs.setString('saved_store_id', currentUser.uid);
 
@@ -1189,6 +1236,66 @@ class _LoginScreenState extends State<LoginScreen> with WidgetsBindingObserver {
                                               height: 1.3,
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.primaryNavy,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+
+                                if (_activeAccountEmail != null &&
+                                    _activeAccountEmail!.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceGrey,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.borderLight,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          LucideIcons.mail,
+                                          size: 14,
+                                          color: AppColors.menuBlueIcon,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _activeAccountEmail!,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.textDark,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        InkWell(
+                                          onTap: _isLoading
+                                              ? null
+                                              : _switchAccountFromLogin,
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            child: Text(
+                                              "Ganti Akun",
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: AppColors.menuRoseIcon,
+                                              ),
                                             ),
                                           ),
                                         ),

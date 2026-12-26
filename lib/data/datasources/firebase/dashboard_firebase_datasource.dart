@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../helpers/session_manager.dart';
+import '../../../helpers/session_sync_guard.dart';
 
 class DashboardFirebaseDataSource {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -192,6 +193,14 @@ class DashboardFirebaseDataSource {
       });
     }
 
+    void forwardCriticalError(Object err) {
+      if (controller.isClosed) return;
+      if (SessionSyncGuard.isPermissionOrAuthError(err) ||
+          SessionSyncGuard.isQuotaError(err)) {
+        controller.addError(err);
+      }
+    }
+
     controller = StreamController<Map<String, double>>(
       onListen: () {
         subs.add(
@@ -202,7 +211,7 @@ class DashboardFirebaseDataSource {
               .listen((snap) {
             todayTrans = _docsToMaps(snap.docs);
             scheduleEmit();
-          }, onError: (_) {}),
+          }, onError: forwardCriticalError),
         );
         subs.add(
           _col('transactions')
@@ -211,7 +220,7 @@ class DashboardFirebaseDataSource {
               .listen((snap) {
             unpaidTrans = _docsToMaps(snap.docs);
             scheduleEmit();
-          }, onError: (_) {}),
+          }, onError: forwardCriticalError),
         );
         subs.add(
           _col('transactions')
@@ -220,13 +229,13 @@ class DashboardFirebaseDataSource {
               .listen((snap) {
             activeTitipan = snap.docs.length;
             scheduleEmit();
-          }, onError: (_) {}),
+          }, onError: forwardCriticalError),
         );
         subs.add(
           _col('debt_payments').snapshots().listen((snap) {
             debtPayments = _docsToMaps(snap.docs);
             scheduleEmit();
-          }, onError: (_) {}),
+          }, onError: forwardCriticalError),
         );
         subs.add(
           _col('gas_expenses')
@@ -236,7 +245,7 @@ class DashboardFirebaseDataSource {
               .listen((snap) {
             todayGas = _docsToMaps(snap.docs);
             scheduleEmit();
-          }, onError: (_) {}),
+          }, onError: forwardCriticalError),
         );
         subs.add(
           _col('stock_logs')
@@ -246,7 +255,7 @@ class DashboardFirebaseDataSource {
               .listen((snap) {
             todayStocks = _docsToMaps(snap.docs);
             scheduleEmit();
-          }, onError: (_) {}),
+          }, onError: forwardCriticalError),
         );
       },
       onCancel: () async {
@@ -312,6 +321,14 @@ class DashboardFirebaseDataSource {
       });
     }
 
+    void forwardCriticalError(Object err) {
+      if (controller.isClosed) return;
+      if (SessionSyncGuard.isPermissionOrAuthError(err) ||
+          SessionSyncGuard.isQuotaError(err)) {
+        controller.addError(err);
+      }
+    }
+
     controller = StreamController<Map<String, int>>(
       onListen: () {
         subs.add(
@@ -322,7 +339,7 @@ class DashboardFirebaseDataSource {
               .listen((snap) {
             todayTrans = _docsToMaps(snap.docs);
             scheduleEmit();
-          }, onError: (_) {}),
+          }, onError: forwardCriticalError),
         );
         subs.add(
           _col('transactions')
@@ -331,7 +348,7 @@ class DashboardFirebaseDataSource {
               .listen((snap) {
             activeTitipan = snap.docs.length;
             scheduleEmit();
-          }, onError: (_) {}),
+          }, onError: forwardCriticalError),
         );
       },
       onCancel: () async {
