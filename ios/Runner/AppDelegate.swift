@@ -3,84 +3,82 @@ import UIKit
 import UserNotifications
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let ownerNotifChannelName = "com.bospanglong.pos/owner_notifications"
+  private var ownerNotifChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
+    // Atur delegate notifikasi lokal di level proses (aman untuk UIScene lifecycle iOS 27).
+    // Jangan akses `window` atau register plugin di sini karena Scene belum terbentuk.
+    UNUserNotificationCenter.current().delegate = self
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
 
-    let center = UNUserNotificationCenter.current()
-    center.delegate = self
+  // MARK: - FlutterImplicitEngineDelegate (Wajib untuk UIScene lifecycle di Xcode 27 / iOS 27)
 
-    if let controller = window?.rootViewController as? FlutterViewController {
-      let channel = FlutterMethodChannel(
-        name: ownerNotifChannelName,
-        binaryMessenger: controller.binaryMessenger
-      )
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
 
-      channel.setMethodCallHandler { [weak self] call, result in
-        guard let self = self else {
+    let channel = FlutterMethodChannel(
+      name: ownerNotifChannelName,
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    self.ownerNotifChannel = channel
+
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else {
+        result(false)
+        return
+      }
+      switch call.method {
+      case "requestPermission":
+        self.requestNotificationPermission(result: result)
+      case "showTransactionNotification":
+        guard let args = call.arguments as? [String: Any] else {
           result(false)
           return
         }
-        switch call.method {
-        case "requestPermission":
-          self.requestNotificationPermission(result: result)
-        case "showTransactionNotification":
-          guard let args = call.arguments as? [String: Any] else {
-            result(false)
-            return
+        let id = (args["id"] as? Int) ?? Int(Date().timeIntervalSince1970)
+        let title = (args["title"] as? String) ?? "Transaksi Baru"
+        let body = (args["body"] as? String) ?? ""
+        self.showTransactionNotification(id: id, title: title, body: body, result: result)
+      case "startBackgroundMonitor":
+        // Aman untuk Sideloadly Free Apple ID (tanpa entitlement aps-environment)
+        result(false)
+      case "stopBackgroundMonitor":
+        result(true)
+      case "isBackgroundMonitorRunning":
+        result(false)
+      case "isBatteryOptimizationIgnored":
+        result(true)
+      case "requestIgnoreBatteryOptimization":
+        result(true)
+      case "openChannelSettings":
+        DispatchQueue.main.async {
+          if let url = URL(string: UIApplication.openSettingsURLString),
+             UIApplication.shared.canOpenURL(url) {
+            UIApplication.shared.open(url, options: [:], completionHandler: nil)
           }
-          let id = (args["id"] as? Int) ?? Int(Date().timeIntervalSince1970)
-          let title = (args["title"] as? String) ?? "Transaksi Baru"
-          let body = (args["body"] as? String) ?? ""
-          self.showTransactionNotification(id: id, title: title, body: body, result: result)
-        case "startBackgroundMonitor":
-          // Di iOS, pemantauan saat aplikasi ditutup bekerja melalui APNs / FCM Push
-          DispatchQueue.main.async {
-            UIApplication.shared.registerForRemoteNotifications()
-          }
-          result(false)
-        case "stopBackgroundMonitor":
-          result(true)
-        case "isBackgroundMonitorRunning":
-          result(false)
-        case "isBatteryOptimizationIgnored":
-          result(true)
-        case "requestIgnoreBatteryOptimization":
-          result(true)
-        case "openChannelSettings":
-          DispatchQueue.main.async {
-            if let url = URL(string: UIApplication.openSettingsURLString),
-               UIApplication.shared.canOpenURL(url) {
-              UIApplication.shared.open(url, options: [:], completionHandler: nil)
-            }
-          }
-          result(true)
-        case "cancelAll":
-          let notifCenter = UNUserNotificationCenter.current()
-          notifCenter.removeAllDeliveredNotifications()
-          notifCenter.removeAllPendingNotificationRequests()
-          result(true)
-        default:
-          result(FlutterMethodNotImplemented)
         }
+        result(true)
+      case "cancelAll":
+        let notifCenter = UNUserNotificationCenter.current()
+        notifCenter.removeAllDeliveredNotifications()
+        notifCenter.removeAllPendingNotificationRequests()
+        result(true)
+      default:
+        result(FlutterMethodNotImplemented)
       }
     }
-
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   private func requestNotificationPermission(result: @escaping FlutterResult) {
     let center = UNUserNotificationCenter.current()
     center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
       DispatchQueue.main.async {
-        if granted {
-          UIApplication.shared.registerForRemoteNotifications()
-        }
         result(granted)
       }
     }

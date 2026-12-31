@@ -28,15 +28,19 @@ void main() async {
     if (!kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS)) {
-      FirebaseMessaging.onBackgroundMessage(
-        ownerFcmBackgroundMessageHandler,
-      );
-      await FirebaseMessaging.instance
-          .setForegroundNotificationPresentationOptions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      try {
+        FirebaseMessaging.onBackgroundMessage(
+          ownerFcmBackgroundMessageHandler,
+        );
+        await FirebaseMessaging.instance
+            .setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      } catch (fcmErr) {
+        debugPrint("FCM init skipped (safe on sideloaded iOS): $fcmErr");
+      }
     }
   } catch (e) {
     debugPrint("Firebase init error: $e");
